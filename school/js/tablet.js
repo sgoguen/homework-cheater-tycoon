@@ -52,7 +52,7 @@ export function createTablet(host) {
   function bountyScreen() {
     const s = host.state();
     return `<p>In your pocket: ${s.coins}¢</p>` + MACHINES.map((m) => `<div class="prog${s.fixed[m.id] ? ' dim' : ''}"><span><b>${m.name}</b><br><span class="sm">${s.fixed[m.id] ? 'Done' : host.bountyNote(m)}</span></span><b>${m.bounty}¢</b></div>`).join('') +
-      '<p class="sm">Posted by Uncle Erdős. Show me spoils the bounty.</p>';
+      '<p class="sm">Posted by Prof. Erdős. Show me spoils the bounty.</p>';
   }
 
   function render() {

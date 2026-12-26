@@ -32,7 +32,7 @@ const btn = (d, v, t, on) => `<button type="button" class="dbtn${on ? ' on' : ''
 
 export const IDEAS = [
   {
-    id: 'functions', title: 'What’s a function?', who: 'Uncle Erdős', icon: 'fn',
+    id: 'functions', title: 'What’s a function?', who: 'Prof. Erdős', icon: 'fn',
     pages: [
       { text: 'A function is a little machine. Something goes in, and one answer comes out. This one is called double. Change what goes in.',
         demo: live({ n: 4 }, (s) => `<div class="fnbox">${stepper(s, 'n', 0, 50, 1, 'in')}<span class="arrow">→</span><span class="mach">double</span><span class="arrow">→</span><output class="big">${s.n * 2}</output></div>`) },
@@ -48,7 +48,7 @@ export const IDEAS = [
     ],
   },
   {
-    id: 'types', title: 'What kind of thing is it?', who: 'Uncle Erdős', icon: 'ty',
+    id: 'types', title: 'What kind of thing is it?', who: 'Prof. Erdős', icon: 'ty',
     pages: [
       { text: `Everything in Math Forge is some kind of thing. The kind is called its type. ${INT} is a whole number. ${BOOL} is true or false. Which is this?`,
         demo: live({ v: 42, n: 0, msg: '' }, (s) => `<output class="big">${s.v}</output><div class="row">${btn('is', 'Int', INT)}${btn('is', 'Bool', BOOL)}</div><p class="say" role="status">${s.msg || '&nbsp;'}</p>`,

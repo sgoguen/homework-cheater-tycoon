@@ -64,7 +64,7 @@ const NPCS=[
  {id:'kwan',name:'Dr. Kwan',x:19,y:2,shirt:'#f4f4f4',hair:'#111',skin:'#e0ac69',role:'teacher',cls:'science'},
  {id:'abbott',name:'Mr. Abbott',x:27,y:2,shirt:'#6b4f2a',hair:'#dedede',skin:'#ffdbac',role:'teacher',cls:'history'},
  {id:'pell',name:'Mrs. Pell',x:36,y:2,shirt:'#7a3e9d',hair:'#b5651d',skin:'#8d5524',role:'teacher',cls:'study'},
- {id:'erdos',name:'Uncle Erdős',x:22,y:14,shirt:'#8b8f99',hair:'#f2f2f2',skin:'#f1c27d',role:'erdos'},
+ {id:'erdos',name:'Prof. Erdős',x:22,y:14,shirt:'#8b8f99',hair:'#f2f2f2',skin:'#f1c27d',role:'erdos'},
  {id:'dex',name:'Dex',x:34,y:6,shirt:'#2a2a2a',hair:'#111',skin:'#c68642',role:'dex'},
  {id:'dot',name:'Mrs. Dot',x:3,y:13,shirt:'#ffffff',hair:'#e6e6e6',skin:'#ffdbac',role:'lunch'},
  {id:'grim',name:'Principal Grimsby',x:17,y:17,shirt:'#333a4d',hair:'#5a5a5a',skin:'#f1c27d',role:'principal'},
@@ -624,15 +624,15 @@ const panel=createPanel({
   S.fixed[id]=1;S.flags.news=id;
   const m=machineById(id);
   if(S.ws[id].shown)panel.toast('Fixed! No bounty when you use Show me, though.');
-  else{S.coins+=m.bounty;panel.toast('Fixed! Uncle Erdős pays you '+m.bounty+'¢.')}
+  else{S.coins+=m.bounty;panel.toast('Fixed! Prof. Erdős pays you '+m.bounty+'¢.')}
  },
  onClose(){
   hud();$('fbike').hidden=true;
   const id=S.flags.news;
   if(!id)return;
   delete S.flags.news;
-  if(id==='change'&&!S.ideas.types)return say('Uncle Erdős',machineById(id).fixed+' Did you see the little ● next to every number? That was no decoration. Let me show you.',[{t:'Show me',f:()=>tablet.explain('types',()=>say('Uncle Erdős',erdosLine()))},{t:'Later',alt:1}]);
-  say('Uncle Erdős',machineById(id).fixed+' '+erdosLine());
+  if(id==='change'&&!S.ideas.types)return say('Prof. Erdős',machineById(id).fixed+' Did you see the little ● next to every number? That was no decoration. Let me show you.',[{t:'Show me',f:()=>tablet.explain('types',()=>say('Prof. Erdős',erdosLine()))},{t:'Later',alt:1}]);
+  say('Prof. Erdős',machineById(id).fixed+' '+erdosLine());
  },
 });
 const arcade=createArcade({
