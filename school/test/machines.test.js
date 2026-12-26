@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MACHINES, START_KEYS, LESSONS } from '../js/machines.js';
 import { passes } from '../js/panel.js';
+import { IDEAS, ideaById, ideaOfClass } from '../js/ideas.js';
 import { newRound, step } from '../js/bikes.js';
 import { chains, program, chain, ref, num, step as St } from '../forge/lang/ast.js';
 
@@ -24,4 +25,13 @@ test('with no crash rule a bike drives off the screen', () => {
   const g = newRound();
   while (!g.over) step(g, () => undefined);
   assert.equal(g.over.k, 'lost');
+});
+
+test('every idea a machine leans on exists, and classes teach one each', () => {
+  for (const m of MACHINES) for (const i of m.ideas) assert.ok(ideaById(i), i);
+  for (const c of Object.keys(LESSONS)) assert.ok(ideaOfClass(c), c);
+  for (const i of IDEAS) assert.ok(i.pages.length && i.who && i.title);
+});
+test('types come up before the first machine that shows them', () => {
+  for (const m of MACHINES) assert.ok(m.simple || m.ideas.includes('types'), m.name);
 });

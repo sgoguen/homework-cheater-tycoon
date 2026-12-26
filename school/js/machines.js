@@ -8,7 +8,7 @@ const SIDE = 20;
 
 export const MACHINES = [
   {
-    id: 'change', name: 'Juice machine', fn: 'change', bounty: 100, needs: [],
+    id: 'change', ideas: ['functions'], simple: true, name: 'Juice machine', fn: 'change', bounty: 100, needs: [],
     prompt: 'You put in 100¢ for a 65¢ juice. What comes back?',
     blurb: 'It takes your money and forgets to give change. The change function is empty.',
     fixed: 'The machine gives the right change now.',
@@ -19,7 +19,7 @@ export const MACHINES = [
     solution: () => P(C(V('paid'), St('−', V('price')))),
   },
   {
-    id: 'mop', name: 'Mop bot', fn: 'nextX', bounty: 200, needs: ['mod'],
+    id: 'mop', ideas: ['types', 'mod'], name: 'Mop bot', fn: 'nextX', bounty: 200, needs: ['mod'],
     prompt: 'The hall is squares 1 to 39. After 39, go in the hatch and come out at 1.',
     blurb: 'It mops one square to the right, over and over, until it hits the end of the hall. Then it just bonks.',
     fixed: 'The mop bot laps the whole hall. Priya won’t walk on a wet floor.',
@@ -32,7 +32,7 @@ export const MACHINES = [
     solution: () => P(C(V('x'), St('mod', N(39)), St('+', N(1)))),
   },
   {
-    id: 'drone', name: 'Gym drone', fn: 'follow', bounty: 300, needs: ['<', 'choose'],
+    id: 'drone', ideas: ['types', 'compare', 'choose'], name: 'Gym drone', fn: 'follow', bounty: 300, needs: ['<', 'choose'],
     prompt: 'Move one square closer to the goal. If you’re there, stay put.',
     blurb: 'It should chase the ball, one square at a time. It uses the same function twice: once for across, once for down.',
     fixed: 'The drone can chase anything now, so it’s chasing you.',
@@ -45,7 +45,7 @@ export const MACHINES = [
       C(V('me'), St('>', V('goal')), Ch('Int', C(V('me'), St('−', N(1))), V('me')))))),
   },
   {
-    id: 'bikes', name: 'Light Bikes', fn: 'crashed', bounty: 500, needs: ['<', 'or'],
+    id: 'bikes', ideas: ['types', 'state', 'logic'], name: 'Light Bikes', fn: 'crashed', bounty: 500, needs: ['<', 'or'],
     prompt: 'A bike is at (x, y). Did it leave the screen or hit a trail?',
     blurb: 'A game from 1985 on the library’s oldest computer. Somebody erased the crash rule, so nobody can lose.',
     fixed: 'Light Bikes has its crash rule back. The computer is all yours.',

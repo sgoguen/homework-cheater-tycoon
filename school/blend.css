@@ -1,41 +1,128 @@
 /* Where the school and the editor meet: the panel's layout, its window onto the map, and the arcade. */
 [hidden]{display:none!important}
 #albl{font-size:13px;font-weight:600}
-#forge{position:fixed;inset:0;z-index:4;display:grid;color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;color-scheme:light;
-  grid-template:auto minmax(0,1fr)/minmax(0,.85fr) minmax(0,1.25fr) minmax(0,1fr);
+#forge{position:fixed;inset:0;z-index:4;display:grid;color:var(--ink);font:15px/1.35 "Baloo 2",system-ui,sans-serif;color-scheme:light;
+  grid-template:"bar bar" auto "map code" minmax(0,1fr) "checks tool" auto/minmax(0,.72fr) minmax(0,1fr);
   padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);
   & button{border:0;background:none;padding:0;cursor:pointer}
   & button:disabled{opacity:.35;cursor:default}
-  & button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-  #fbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;background:var(--bez);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 7px) 14px 7px}
-  #fbar button{min-height:40px;border-radius:12px;padding:0 14px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap}
+  & button:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+  #fbar{grid-area:bar;display:flex;align-items:center;gap:8px;background:var(--bez);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 5px) 12px 5px}
+  #fbar button{min-height:34px;border-radius:9px;padding:0 12px;font-weight:700;font-size:15px;color:#fff;background:rgba(255,255,255,.18);white-space:nowrap}
   #fbar button:focus-visible{outline-color:#fff}
-  #fclose{background:rgba(255,255,255,.18)}
-  #showme{background:#c4500f;box-shadow:0 3px 0 #8a3606}
-  #fname{flex:1;font-size:19px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #fview{position:relative;border-right:4px solid var(--bez);overflow:hidden}
+  #fbar #showme{background:#c4500f}
+  #fname{flex:1;font-size:17px;font-weight:800;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fview{grid-area:map;position:relative;overflow:hidden}
   #fbike{position:absolute;inset:0;width:100%;height:100%}
-  #fsay{position:absolute;left:8px;right:8px;bottom:10px;margin:auto;width:fit-content;max-width:calc(100% - 16px);background:#fffdf6;color:var(--ink);border:3px solid #1c1a24;border-radius:14px;padding:5px 12px;font-weight:700;font-size:15px;line-height:1.25;text-align:center}
+  #fsay{position:absolute;left:8px;right:8px;bottom:8px;margin:auto;width:fit-content;max-width:calc(100% - 16px);background:#fffdf6;color:var(--ink);border:2px solid #1c1a24;border-radius:10px;padding:3px 11px;font-weight:700;font-size:15px;line-height:1.25;text-align:center}
   #fsay:empty{display:none}
   #fsay.bad{color:#b3201f;outline:0}
   #fsay.good{color:#14713d}
-  .left{position:relative;background:var(--scr);display:flex;flex-direction:column;overflow:hidden}
-  .tool{border-radius:0}
-  #tool{display:flex;flex-direction:column;flex:1;min-height:0}
-  .fnote{margin:0 0 10px;font:600 14px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--mute)}
-  .locknote{margin:6px 0 4px;padding:8px 12px;border-radius:12px;background:#fff3c4;border:2px solid #e0b400;font-weight:700;font-size:14px;line-height:1.3}
-  .chk.live{border-color:var(--lav)}
+
+  /* the program */
+  .left{grid-area:code;position:relative;background:var(--scr);display:flex;flex-direction:column;overflow:hidden;border-left:3px solid var(--bez);border-radius:0}
+  .sheet{margin:0;padding:8px 84px 8px 18px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:600 16px/1.3 "Baloo 2",system-ui,sans-serif}
+  .sheet{min-height:46px;align-items:center;flex:none}
+  .stamp{width:42px;height:42px;right:20px}
+  .stamp b{font-size:11px}
+  .code{padding:10px 18px 14px;font-size:16px}
+  .head{gap:5px;margin-bottom:4px}
+  .head.plain span:not(.prm,.fn){font:600 15px "Baloo 2"}
+  .prm{padding:0 8px;border-width:1.5px;font-size:15px}
+  .bd{padding-left:4px}
+  .ln{margin:1px 0;padding:1px 6px 1px 8px;border-radius:8px;border-left-width:4px}
+  .ln.step{padding-left:24px}
+  .curln{padding-left:24px}
+  .tok,.kw{min-height:28px}
+  .kw,.nm{font-size:16px}
+  .op{min-height:26px;padding:0 8px;border-radius:7px;font-size:16px}
+  .st .op{font-size:15px;min-height:24px;padding:0 6px}
+  .hole{min-height:28px;min-width:52px;border-width:2px;border-radius:8px;font-size:14px}
+  .box{border-width:1.5px;border-radius:9px;padding:0 5px}
+  .brs{gap:1px}
+  .br.off{opacity:.6}
+  .br.off:has(.cur){opacity:1}
+  .val{font-size:15px;padding:0 8px}
+  .cur{width:3px;height:22px;background:var(--lav)}
+  .hole .cur{width:3px;height:16px}
+  .sock{margin-top:6px;padding:1px 11px;border-width:1.5px}
+  .ty{display:inline-flex;align-items:center;gap:4px;color:var(--c);font-weight:700}
+  .fnote{margin:0 0 8px;font:600 14px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--mute)}
+  .toast{bottom:12px}
+
+  /* the tools, right under it */
+  .tool{grid-area:tool;min-height:206px;max-height:46vh;border-radius:0;border-left:3px solid var(--bez);border-top:2px solid #b9cdf5}
+  #pbar{display:flex;align-items:center;gap:10px;padding:6px 12px 4px 18px}
+  #ptitle{font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .helpon #ptitle{color:var(--lav)}
+  #typed{font:700 15px "Fredoka",system-ui,sans-serif;background:var(--hi);border-radius:6px;padding:1px 9px}
+  .keyrow{margin-left:auto;display:flex;gap:4px;padding:0;border:0;background:none}
+  .kr{min-height:32px;width:36px;border-radius:8px;border-width:1.5px;box-shadow:none;font-size:16px}
+  #tool{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
+  .pal{display:flex;flex-direction:column;gap:6px;padding:2px 14px 12px 18px}
+  .pg{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .plab{width:62px;flex:none;font-size:13px;font-weight:700;color:var(--mute)}
+  .pk{min-height:32px;min-width:34px;padding:0 10px;border-radius:8px;border:1.5px solid #c3cfe8;background:#fff;font:600 15px "Fredoka",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+  .pk.var{border-color:var(--c)}
+  .pk.op{border-color:var(--g);background:var(--g);color:#fff}
+  .pk.op b{font-size:16px;font-weight:700}
+  .pk small{font:600 13px "Baloo 2"}
+  .pk.ui{background:var(--Int);border-color:var(--Int);color:#fff}
+  .pk.soft{border-style:dashed;color:#5a35d0;border-color:#5a35d0}
+  .pk kbd{font:inherit;opacity:.85}
+  .pk:hover{filter:brightness(.94)}
+  .pk.dim{opacity:.3}
+  .pk.first{outline:3px solid var(--hi);outline-offset:1px}
+  .g-math{--g:#2468c9}.g-cmp{--g:#177a43}.g-choose{--g:#b8500f}
+  .locknote{margin:2px 14px 6px 18px;padding:5px 11px;border-radius:9px;background:#fff3c4;border:1.5px solid #e0b400;font-weight:600;font-size:14px;line-height:1.3}
+  .ph{padding:2px 18px}.ph h2{font-size:16px}
+  .pad{max-width:320px;gap:5px}.pad button{min-height:34px;border-width:1.5px;font-size:17px}
+  .disp{font-size:20px;min-height:32px}
+  .back{min-height:32px}
+  .tip{margin:4px 0}
+
+  /* every check in view, under the map */
+  .checks{grid-area:checks;flex-direction:column;gap:3px;padding:8px 10px;overflow:auto;max-height:46vh;border-top:2px solid #e8c34a}
+  .ctl{align-self:stretch;display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:2px 4px}
+  .ctl small{display:inline;overflow:hidden;text-overflow:ellipsis}
+  .chk{min-height:28px;padding:1px 9px 1px 4px;border-width:1.5px;border-radius:8px;gap:7px}
+  .chk>span:last-child{display:flex;flex:1;justify-content:space-between;gap:10px;overflow:hidden}
+  .chk .r{flex:none}
+  .chk b{overflow:hidden;text-overflow:ellipsis}
+  .chk .dot{width:20px;height:20px;font-size:12px}
+  .chk.gen .dot{min-width:20px;padding:0 5px;font-size:12px}
+  .chk.on{box-shadow:none;background:#fffbe6}
+  .chk.live{order:-1;border-color:var(--lav)}
   .chk.live .dot{background:var(--lav)}
   .chk.live .r{color:var(--lav)}
 }
-@media (max-width:1000px) and (orientation:landscape){#forge{grid-template-columns:minmax(0,.62fr) minmax(0,1.25fr) minmax(0,1fr)}}
-@media (max-height:520px){#forge{#fbar{padding-block:4px}#fbar button{min-height:36px}#fsay{font-size:13px}}}
+@media (min-width:1400px){#forge{.code{font-size:18px}.kw,.nm,.op{font-size:18px}.val{font-size:16px}}}
+/* fingers need bigger targets than a mouse does */
+@media (pointer:coarse){#forge{.pk{min-height:42px;min-width:42px}.kr{min-height:40px;width:42px}.pad button{min-height:42px}#fbar button{min-height:40px}.chk{min-height:36px}.tok,.hole{min-height:34px}}}
+@media (max-height:520px) and (orientation:landscape){
+  #forge{grid-template:"bar bar bar" auto "map code tool" minmax(0,1.1fr) "checks code tool" minmax(0,1fr)/minmax(0,.7fr) minmax(0,1.1fr) minmax(0,1fr);
+    .tool{max-height:none;border-top:0}
+    .checks{max-height:none}
+    #fbar{padding-block:3px}
+    .sheet{font-size:15px;padding:4px 60px 4px 12px}
+    .code{padding:6px 12px}
+    #fsay{font-size:13px}
+    #pbar{padding-left:10px;flex-wrap:wrap;gap:4px}#ptitle{white-space:normal}
+    .pal{padding-inline:10px}.plab{width:100%}
+    .ctl small{display:none}
+  }
+}
 @media (orientation:portrait){
-  #forge{grid-template:auto minmax(0,.55fr) minmax(0,1fr) minmax(0,.95fr)/minmax(0,1fr);
-    #fview{border-right:0;border-bottom:4px solid var(--bez)}
-    .tool{border-left:0;border-top:3px solid var(--Int)}
-    .code{padding-top:6px}
-    #fname{font-size:16px}
+  #forge{grid-template:"bar" auto "map" minmax(0,.5fr) "code" minmax(0,1fr) "checks" auto "tool" auto/minmax(0,1fr);
+    .left,.tool{border-left:0}
+    .left{border-top:3px solid var(--bez)}
+    .tool{max-height:42vh}
+    .checks{flex-direction:row;padding:6px 10px}
+    .chk{flex:none}.chk>span:last-child{flex-direction:column;gap:0}
+    .ctl{flex:none;align-self:center}.ctl small{display:none}
+    .sheet{padding-left:14px}.code{padding-inline:14px}.pal,#pbar{padding-inline:12px}
+    #fbar{gap:6px;padding-inline:8px}#fbar button{padding:0 9px}
+    .plab{width:58px}
   }
 }
 #arcade{position:fixed;inset:0;z-index:8;background:#0b1020;color:#fff;font:600 16px/1.3 "Baloo 2",system-ui,sans-serif}
@@ -49,9 +136,81 @@
 #arcade.hw{background:#fdfdf8;color:#222}
 #arcade.hw #arbar button{background:#eee;color:#222;border-color:#ccc}
 #arcade.hw #arpell{background:#e8f3e8;color:#14713d}
-.prog{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0}
-.prog button{font:inherit;min-height:40px;padding:0 14px;background:#1f1f1f;color:#e3e0d5;border:0;border-radius:4px}
-.bz span{color:#c4bdd4}
+/* ---- the tablet ---- */
+#tab{--Int:#2468c9;--Bool:#177a43;z-index:7;
+  .bezel{width:min(620px,100%);height:min(660px,100%);padding:12px 16px 12px;border-radius:30px;background:#33333a}
+  #tabtop{display:flex;justify-content:space-between;gap:12px;background:#1f1f1f;color:#e3e0d5;font:20px/1.5 "VT323",ui-monospace,monospace;padding:0 14px;border-radius:8px 8px 0 0}
+  .screen{border-radius:0 0 8px 8px;padding:16px 20px;background:#ece8db}
+  .t-Int{--c:var(--Int)}.t-Bool{--c:var(--Bool)}
+  .sh{width:14px;height:14px;fill:var(--c);vertical-align:-1px;margin-right:4px}
+  .ty{color:var(--c);font-weight:700;white-space:nowrap}
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:18px 10px;padding-top:10px}
+  .app{border:0;background:none;padding:6px;display:flex;flex-direction:column;align-items:center;gap:6px;font:22px/1 "VT323",ui-monospace,monospace;color:#1f1f1f;border-radius:12px}
+  .app:hover .ico{background:#1f1f1f;color:#ece8db}
+  .ico{position:relative;width:74px;height:74px;border:3px solid #1f1f1f;border-radius:18px;display:grid;place-items:center;background:#f8f5ec}
+  .ico svg{width:42px;height:42px}
+  .ico i{position:absolute;right:-9px;top:-9px;min-width:26px;height:26px;border-radius:13px;background:#c4500f;color:#fff;font:700 15px/26px "Baloo 2",system-ui,sans-serif}
+  .prog{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #b9b5a8}
+  .prog b{font-weight:400;font-size:24px}
+  .prog.dim{color:#6b675c}
+  .prog button{font:inherit;min-height:42px;padding:0 16px;background:#1f1f1f;color:#ece8db;border:0;border-radius:8px;white-space:nowrap}
+  #tabnav{justify-content:space-between}
+  #tabnav span{margin-inline:auto;font:20px "VT323",ui-monospace,monospace;color:#d3cfc2}
+  #tabnav button{font:700 16px "Baloo 2",system-ui,sans-serif}
+  #tabnav button:disabled{opacity:.3}
+  #tabnav .pri{background:#ffd43b;color:#1f2340}
+  & button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+
+  &.reading .bezel{height:min(570px,100%)}
+  /* ideas read like a book, so they get a reading font */
+  &.reading .screen{font:600 18px/1.45 "Baloo 2",system-ui,sans-serif;display:flex;flex-direction:column}
+  .idea{margin:0;max-width:34em}
+  .demo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-top:14px;font:600 18px/1.3 "Fredoka",system-ui,sans-serif}
+  .demo p{margin:0}
+  .row,.fnbox{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center}
+  .dbtn{min-height:44px;padding:0 16px;border-radius:11px;border:2px solid #1f1f1f;background:#fff;color:#1f1f1f;font:600 17px "Fredoka",system-ui,sans-serif}
+  .dbtn.on{background:#ffd43b}
+  .stepper{display:inline-flex;align-items:center;gap:6px}
+  .stepper button{width:40px;height:40px;border-radius:10px;border:2px solid #1f1f1f;background:#fff;font:600 21px/1 "Fredoka",system-ui,sans-serif;color:#1f1f1f}
+  .stepper output{min-width:38px;text-align:center;font-size:21px;font-variant-numeric:tabular-nums}
+  .big{font-size:40px;line-height:1.1;color:var(--Int);min-width:64px;text-align:center}
+  .mach{background:#2a4cc4;color:#fff;border-radius:12px;padding:16px 22px;font-size:21px}
+  .arrow{font-size:26px}
+  .tiles,.dots{display:grid;gap:3px;justify-content:center}
+  .tiles i{height:22px;background:#2468c9;border-radius:3px}
+  .dots{gap:5px;min-height:120px;align-content:start}
+  .dots i{width:16px;height:16px;border-radius:50%;background:#8a8778}
+  .dots i.left{background:#c4500f}
+  .rule{font-size:21px}
+  .say{min-height:2.6em;text-align:center;font:600 17px/1.3 "Baloo 2",system-ui,sans-serif;max-width:26em}
+  .tape{width:min(260px,100%)}
+  .tape div{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:2px dashed #b9b5a8;font-size:21px}
+  .slot{font-size:26px}
+  .slot span{display:inline-block;min-width:90px;text-align:center;padding:6px 14px;border:3px dashed var(--c);color:var(--c);border-radius:12px;background:#fff}
+  .slot.no span{border-color:#b3201f;color:#b3201f;transform:rotate(-7deg) translateY(-7px)}
+  .sig{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .sig .dbtn{padding:0 11px}
+  .ring{position:relative;width:210px;height:210px;display:grid;place-items:center}
+  .ring b{position:absolute;width:42px;height:42px;margin:-21px;border-radius:50%;border:2px solid #1f1f1f;background:#fff;display:grid;place-items:center}
+  .ring b.on{background:#ffd43b}
+  .ring output{font-size:23px}
+  .lamp{display:inline-flex;align-items:center;--c:#8a8778;color:#5d594d}
+  .lamp.on{--c:var(--Bool);color:var(--Bool)}
+  .fork{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fork p{padding:12px 16px;border-radius:12px;border:2px dashed #b9b5a8;color:#6b675c}
+  .fork p.on{border:2px solid var(--Bool);background:#fff;color:#1f1f1f}
+  .table{display:grid;grid-template-columns:auto auto auto;gap:6px 20px;align-items:center}
+  .table span{font-weight:500}
+  .cells{display:grid;grid-template-columns:repeat(5,44px);gap:3px}
+  .cells.six{grid-template-columns:repeat(6,40px)}
+  .cells button{height:44px;border:0;border-radius:4px;background:#1f2b52;color:#1f1f1f;font:600 19px "Fredoka",system-ui,sans-serif}
+  .cells.six button{height:40px}
+  .cells .c1{background:#e0483a}.cells .c2{background:#3aa9d8}.cells .cn{background:#fff}
+  .cells .out{background:none;border:2px dashed #b9b5a8}
+  .cells .me{box-shadow:inset 0 0 0 6px #ffd43b}
+}
+@media (max-width:520px){#tab{padding:6px;.bezel{padding:10px;height:100%}.screen{padding:14px}.stepper button{width:44px;height:44px}}}
+@media (max-height:520px){#tab{.bezel{width:min(780px,100%);height:100%;padding:6px 10px}.screen{padding:10px 16px}#tabnav{margin-top:5px}.demo{gap:8px;padding-top:8px}.dots{min-height:0}.say{min-height:1.3em}.ico{width:60px;height:60px}.ring{width:150px;height:150px}.ring b{width:34px;height:34px;margin:-17px}}}
 /* Numbers matter here, and Pixelify's 5 reads as an S. */
 #dlg p,#dch button,.toast{font-family:"Baloo 2",system-ui,sans-serif}
 #clock{font:34px/1 "VT323",ui-monospace,monospace}
@@ -59,3 +218,7 @@
 #game:has(~ #forge:not([hidden])) :is(#hud,#hint,#ctl,#toasts,#joy){visibility:hidden}
 @media (max-width:520px){#clock{font-size:26px}#info{font-size:16px}.hb{min-width:0;padding:0 10px;font-size:14px}#hud{gap:8px}}
 #abtn.kb{font-size:16px}
+/* phones: no zooming when keys are tapped quickly, no rubber-band scrolling */
+html,body{position:fixed;inset:0;width:100%;touch-action:manipulation}
+button{touch-action:manipulation}
+#abtn,#wbtn{touch-action:none;-webkit-user-select:none;user-select:none}

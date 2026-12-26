@@ -3,6 +3,8 @@
 import { MACHINES, machineById, START_KEYS, LESSONS, teacherOf } from './machines.js';
 import { createPanel, passes } from './panel.js';
 import { createArcade } from './arcade.js';
+import { createTablet } from './tablet.js';
+import { ideaById, ideaOfClass } from './ideas.js';
 import * as Bikes from './bikes.js';
 import { run } from '../forge/lang/eval.js';
 import { newWorkspace } from '../forge/editor/workspace.js';
@@ -11,7 +13,7 @@ import { newWorkspace } from '../forge/editor/workspace.js';
 const W=41,H=28;
 const CR=['KKKKKKK',',,,T,,,',',,,,,,,',',d,d,d,',',,,,,,,',',d,d,d,',',,,,,,,'];
 const SC=CR.map(r=>r.replace(/,/g,';'));
-const LIB=['BBBBBBB','_______','BB___BB','_______','BB___BB','__ttt__','_______'];
+const LIB=['BBBBBBB','_______','BB___BB','_______','BB___BB','t_____t','_______'];
 const CAF=[':::::::::::::','cccccc:::::::',':::::::::::::',':tttt:::tttt:',':::::::::::::',':tttt:::tttt:',':::::::::::::'];
 const OFF=['____','____','____','_TT_','____','____','BBBB'];
 const GYM=['g','g','g','g','g','g','Z'].map(c=>c.repeat(16));
@@ -82,7 +84,7 @@ const KID_LINES=['Did you finish the math homework? Me neither.','My tablet froz
 
 /* ---------- state ---------- */
 const DIRS=[[0,1],[-1,0],[1,0],[0,-1]];
-const fresh=(old)=>({keys:[...START_KEYS],coins:100,ws:Object.fromEntries(MACHINES.map(m=>[m.id,newWorkspace(m)])),fixed:{},met:{},day:1,...(old&&{keys:old.keys,coins:old.coins,ws:old.ws,fixed:old.fixed,met:old.met,day:old.day+1}),
+const fresh=(old)=>({keys:[...START_KEYS],coins:100,ws:Object.fromEntries(MACHINES.map(m=>[m.id,newWorkspace(m)])),fixed:{},met:{},ideas:{},day:1,...(old&&{keys:old.keys,coins:old.coins,ws:old.ws,fixed:old.fixed,met:old.met,ideas:old.ideas,day:old.day+1}),
  juice:0,mop:{x:30,stuck:0,wet:[]},drone:{x:28,y:16,gx:35,gy:14},t:hm(7,45),p:{x:21,y:25,d:3},st:{},notes:[],tardy:0,caught:0,tray:false,flags:{},turn:0,mcd:0,moves:0,npc:NPCS.map(n=>({id:n.id,x:n.x,y:n.y,d:0}))});
 let S=fresh();
 const R={};
@@ -249,7 +251,8 @@ function attend(P){
  fade(P.name+' with '+P.who,(P.e-P.s)/60+' minutes later…',()=>{
   toast(head,late<=0?'good':'bad');
   const bye=()=>say(P.who,(P.hw?'Homework: '+P.hw+'.':'No homework. Go stretch.')+' Off you go.',[{t:'Got it'}]);
-  LESSONS[P.id]?lesson(P,bye):bye();
+  if(!LESSONS[P.id])return bye();
+  say(P.who,'Tablets out, everyone. Today is '+P.topic.toLowerCase().replace(/:.*/,'')+'.',[{t:'Open my tablet',f:()=>tablet.explain(ideaOfClass(P.id).id,()=>lesson(P,bye))}]);
  });
 }
 function eat(){
@@ -273,7 +276,7 @@ function talk(n){
  switch(d.role){
  case 'teacher':{
   const P=SCHED.find(p=>p.id===d.cls);
-  if(done(P))return say(d.name,'Good work today. Don\'t forget: '+(P.hw||'no homework, just stretch')+'.');
+  if(done(P))return say(d.name,'Good work today. Don\'t forget: '+(P.hw||'no homework, just stretch')+'.',again(P.id));
   if(S.st[P.id]==='absent'||S.t>=P.e)return say(d.name,'You missed '+P.name+' today. The office will hear about it.'+(LESSONS[P.id]?' You could always ask Dex for notes.':''));
   if(cur&&cur!==P&&!done(cur))return say(d.name,'Shouldn\'t you be in '+cur.name+' right now?');
   if(S.t<P.s-20*60){const t={math:'Fractions today. Bring your brain.',english:'Today we diagram sentences. It\'s more fun than it sounds.',science:'Lab day! Goggles on when we start.',history:'We\'re doing the colonies. Thirteen of them!',gym:'Sneakers on. We\'re playing dodgeball.',study:'Quiet in the library, please.'};return say(d.name,P.name+' starts at '+fmt(P.s)+'. '+t[d.cls])}
@@ -303,18 +306,22 @@ function talk(n){
  case 'bully':
   if(!S.flags.brock)return say('Brock','Nice tablet, new kid. Here\'s the deal: you do my math homework, nobody bothers you.',[{t:'Deal',f:()=>{S.flags.brock='deal';toast('Brock will remember that.')}},{t:'No way',alt:1,f:()=>{S.flags.brock='no';toast('Brock will remember that.','bad')}}]);
   return say('Brock',S.flags.brock==='deal'?'Math homework. Tomorrow. Don\'t forget.':'Your call, kid. Hallways are long.');
- case 'erdos':return say(d.name,erdosLine(),[{t:'I’ll look'}]);
+ case 'erdos':return say(d.name,erdosLine(),[{t:'I’ll look'},teach('functions','What’s a function?'),...(S.fixed.change||S.ideas.types?[teach('types','What’s a type?')]:[])]);
  case 'dex':{
   const missed=SCHED.find(p=>S.st[p.id]==='absent'&&LESSONS[p.id]&&!LESSONS[p.id].keys.every(k=>S.keys.includes(k)));
   if(missed){
    if(S.coins<50)return say('Dex','You skipped '+missed.name+'? I’ve got notes. 50¢. Come back when you’re not broke.');
    return say('Dex','You skipped '+missed.name+'? I’ve got notes. 50¢.',[{t:'Buy the notes',f:()=>{S.coins-=50;lesson(missed,()=>{},'Dex')}},{t:'No thanks',alt:1}]);
   }
-  if(S.fixed.bikes)return say('Dex','You fixed Light Bikes? Okay. Respect. Watch out for Mrs. Pell, though. There’s a boss key.');
-  return say('Dex','See that old computer in the corner? There’s a game on it, but somebody wiped the crash rule. Nobody can lose, so nobody plays.');
+  if(S.fixed.bikes)return say('Dex','You fixed Light Bikes? Okay. Respect. I put it on your tablet, too. It’s called Graph Paper. You’re welcome.',[{t:'Nice'},teach('state','How do screens work?')]);
+  return say('Dex','See that old computer in the corner? There’s a game on it, but somebody wiped the crash rule. Nobody can lose, so nobody plays.',[{t:'I’ll look'},teach('state','How do screens work?')]);
  }
  }
 }
+
+const teach=(id,t)=>({t,alt:1,f:()=>tablet.explain(id)});
+// After class, a teacher will go over it again.
+function again(cls){const i=ideaOfClass(cls);return[{t:'OK'},...(i?[teach(i.id,'Explain it again')]:[])]}
 
 /* ---------- hud & panels ---------- */
 function hud(){
@@ -329,20 +336,16 @@ function hud(){
  save();
 }
 const MARK={attended:'present',tardy:'tardy',absent:'ABSENT',ate:'ate',skipped:'skipped'};
-function tabletHTML(){
- const cur=SCHED.find(p=>S.t>=p.s&&S.t<p.e);
- const rowsH=SCHED.map(P=>'<tr class="'+(P===cur?'now':'')+'"><td>'+fmtS(P.s)+'</td><td>'+P.name+'<br><span class="sm">'+P.room+'</span></td><td>'+(MARK[S.st[P.id]]||(P===cur?'now':''))+'</td></tr>').join('');
- const hw=S.notes.filter(n=>n.hw).map(n=>'<p>› '+n.c+': '+n.hw+'</p>').join('')||'<p class="sm">Nothing yet. Lucky you.</p>';
- const notes=S.notes.map(n=>'<p>› '+n.c+': '+n.topic+'</p>').join('')||'<p class="sm">No notes yet. Go to class!</p>';
- const ab=SCHED.filter(p=>S.st[p.id]==='absent').length;
- return '<h2>Hello, student.</h2><p class="sm">'+fmt(S.t)+' · '+zoneAt(S.p.x,S.p.y).n+'</p>'
-  +'<h4>Schedule</h4><table>'+rowsH+'</table>'
-  +'<h4>Notes</h4>'+notes+'<h4>Homework due tomorrow</h4>'+hw
-  +'<h4>Record</h4><p>Tardies: '+S.tardy+' · Absences: '+ab+' · Write-ups: '+S.caught+'</p>'
-  +'<h4>Math Forge 3000</h4><p class="sm">Keys: '+S.keys.join(' ')+'</p>'
-  +(MACHINES.filter(m=>S.met[m.id]).map(m=>'<div class="prog"><span>'+m.name+': '+(S.fixed[m.id]?'fixed':'broken')+'</span><button type="button" data-m="'+m.id+'">Open code</button></div>').join('')||'<p class="sm">Find something broken and its code shows up here.</p>');
+function scheduleHTML(){
+ const cur=SCHED.find(p=>S.t>=p.s&&S.t<p.e),ab=SCHED.filter(p=>S.st[p.id]==='absent').length;
+ return '<table>'+SCHED.map(P=>'<tr class="'+(P===cur?'now':'')+'"><td>'+fmtS(P.s)+'</td><td>'+P.name+'<br><span class="sm">'+P.room+'</span></td><td>'+(MARK[S.st[P.id]]||(P===cur?'now':''))+'</td></tr>').join('')+'</table>'
+  +'<h4>Record</h4><p>Tardies: '+S.tardy+' · Absences: '+ab+' · Write-ups: '+S.caught+'</p>';
 }
-function openTab(){$('tabs').innerHTML=tabletHTML();$('tab').classList.add('on');joyEnd()}
+function notesHTML(){
+ return '<h4>From class</h4>'+(S.notes.map(n=>'<p>› '+n.c+': '+n.topic+'</p>').join('')||'<p class="sm">No notes yet. Go to class!</p>')
+  +'<h4>Homework due tomorrow</h4>'+(S.notes.filter(n=>n.hw).map(n=>'<p>› '+n.c+': '+n.hw+'</p>').join('')||'<p class="sm">Nothing yet. Lucky you.</p>');
+}
+function openTab(){joyEnd();held=-1;tablet.open()}
 function report(){
  const att=SCHED.filter(p=>!p.lunch&&done(p)).length,tot=SCHED.filter(p=>!p.lunch).length;
  const ab=SCHED.filter(p=>S.st[p.id]==='absent').length;
@@ -519,6 +522,7 @@ const jEl=$('joy'),kEl=$('knob');
 function joyEnd(){joy=null;jEl.style.display='none'}
 cv.addEventListener('pointerdown',e=>{
  if(busy())return;e.preventDefault();
+ if(joy&&taps.has(joy.id)&&joy.id!==e.pointerId)return; // a second finger taps; it doesn't steer
  joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,dir:-1,moved:false};
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  jEl.style.left=e.clientX+'px';jEl.style.top=e.clientY+'px';jEl.style.display='block';kEl.style.transform='';
@@ -531,33 +535,73 @@ cv.addEventListener('pointermove',e=>{
  if(d>=0)joy.moved=true;
  if(d!==joy.dir){joy.dir=d;if(d>=0){stepAt=performance.now();tryMove(d)}}
 });
-// A tap or click (not a drag) on a person or machine nearby is the same as walking up and pressing A.
+// Taps. A finger (any finger, even with another one on the joystick) that comes
+// up near where it went down is a tap, and a tap on someone, or on the yellow
+// label over them, talks to them.
+const taps=new Map();
+cv.addEventListener('pointerdown',e=>{taps.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()})},true);
+cv.addEventListener('pointercancel',e=>taps.delete(e.pointerId));
 cv.addEventListener('pointerup',e=>{
- if(!joy||e.pointerId!==joy.id||joy.moved)return;
- joyEnd();
- const x=(e.clientX+view.cx)/ts-.5,y=(e.clientY+view.cy)/ts-.5,hit=q=>Math.abs(q.x-x)<.75&&y-q.y<.8&&q.y-y<1.1;
- const n=S.npc.filter(n=>hit(R[n.id])).sort((a,b)=>Math.hypot(R[a.id].x-x,R[a.id].y-y)-Math.hypot(R[b.id].x-x,R[b.id].y-y))[0];
- const m=!n&&MACHINES.find(m=>!(m.id==='drone'&&S.fixed.drone)&&hit(m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id)));
- if(!n&&!m)return;
- const q=n||placeOf(m.id),who=n?DEF[n.id].name:m.name;
- if(Math.max(Math.abs(q.x-S.p.x),Math.abs(q.y-S.p.y))>3)return toast('Walk closer to '+(n?'talk to '+who:'look at the '+who.toLowerCase())+'.');
- n?talk(n):useMachine(m.id);
+ const d=taps.get(e.pointerId);taps.delete(e.pointerId);
+ if(!d||busy())return;
+ const far=Math.hypot(e.clientX-d.x,e.clientY-d.y),quick=performance.now()-d.t<350;
+ if(far>(quick?26:16))return;
+ if(e.pointerType==='touch')acted(e);
+ tapAt(e.clientX,e.clientY,e.pointerType==='touch'?1.15:.75);
 });
+function tapAt(px,py,slop){
+ if(label&&px>=label.x0-6&&px<=label.x1+6&&py>=label.y0-6&&py<=label.y1+6)return pressA();
+ const x=(px+view.cx)/ts-.5,y=(py+view.cy)/ts-.5,off=q=>Math.hypot(q.x-x,Math.max(0,Math.abs(q.y-.15-y)-.45));
+ const all=[...S.npc.map(n=>({n,q:R[n.id]})),...MACHINES.filter(m=>!(m.id==='drone'&&S.fixed.drone)).map(m=>({m,q:m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id)}))]
+  .map(o=>({...o,d:off(o.q)})).filter(o=>o.d<slop).sort((a,b)=>a.d-b.d);
+ const o=all[0];
+ if(!o)return;
+ const q=o.n||placeOf(o.m.id);
+ if(Math.max(Math.abs(q.x-S.p.x),Math.abs(q.y-S.p.y))>3)return toast('Walk closer to '+(o.n?'talk to '+DEF[o.n.id].name:'look at the '+o.m.name.toLowerCase())+'.');
+ joyEnd();
+ o.n?talk(o.n):useMachine(o.m.id);
+}
+/**
+ * Run fn when a button is pressed. iPhones send no click for a second finger
+ * while the first is still down, so with a thumb on the joystick a plain
+ * onclick button is dead. Touch acts on the way down; mouse and keys click.
+ */
+function onPress(el,fn){
+ let at=-1e9;
+ el.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;e.preventDefault();at=performance.now();acted(e);fn()});
+ el.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+ el.addEventListener('click',()=>{if(performance.now()-at>700)fn()});
+}
+// The same for answers in a dialog, on the way up.
+let dchDown=null;
+$('dch').addEventListener('pointerdown',e=>{dchDown=e.pointerType==='touch'?e.target.closest('button'):null});
+$('dch').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(e.pointerType==='touch'&&b&&b===dchDown){dchDown=null;acted(e);b.click()}});
+// A phone also sends a click after a touch, and it can land on whatever has just
+// opened under the finger. Drop the click that belongs to a touch we've acted on.
+let lastTouch=null;
+function acted(e){lastTouch={x:e.clientX,y:e.clientY,t:performance.now()}}
+addEventListener('click',e=>{
+ if(!lastTouch||!e.isTrusted||!e.detail)return;
+ const same=performance.now()-lastTouch.t<600&&Math.hypot(e.clientX-lastTouch.x,e.clientY-lastTouch.y)<30;lastTouch=null;
+ if(same){e.stopPropagation();e.preventDefault()}
+},true);
+addEventListener('pointerdown',()=>{lastTouch=null},true);
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,e=>{if(joy&&e.pointerId===joy.id)joyEnd()}));
 const KEYS={ArrowDown:0,s:0,S:0,ArrowLeft:1,a:1,A:1,ArrowRight:2,d:2,D:2,ArrowUp:3,w:3,W:3};
 addEventListener('keydown',e=>{
  if(panel.id()||arcade.isOpen())return;
  if(e.key==='Escape'){document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'));return}
  if(e.key==='Enter'||e.key===' '||e.key==='e'||e.key==='E'){e.preventDefault();if(!e.repeat)pressA();return}
+ if(e.key==='t'||e.key==='T'){if(!busy())openTab();return}
  if(e.key==='z'||e.key==='.'){if(!busy())advance(6);return}
  if(e.key in KEYS){e.preventDefault();if(e.repeat)return;held=KEYS[e.key];stepAt=performance.now();tryMove(held)}
 });
 addEventListener('keyup',e=>{if(e.key in KEYS&&KEYS[e.key]===held)held=-1});
-$('abtn').onclick=pressA;
-$('wbtn').onclick=()=>{if(!busy()){advance(6);toast('You wait a minute.')}};
-$('tabb').onclick=openTab;$('mapb').onclick=openMap;
+onPress($('abtn'),pressA);
+onPress($('wbtn'),()=>{if(!busy()){advance(6);toast('You wait a minute.')}});
+onPress($('tabb'),()=>{if(!busy())openTab()});onPress($('mapb'),()=>{if(!busy())openMap()});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m&&m.id!=='rep')m.classList.remove('on')}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m&&m.id==='map')m.classList.remove('on')}));
 $('again').onclick=()=>{S=fresh(S);snapR();$('rep').classList.remove('on');hud();toast('A new day at Westbrook Middle.')};
 addEventListener('resize',()=>{resize()});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -566,6 +610,12 @@ addEventListener('contextmenu',e=>e.preventDefault());
 // Every machine calls the player's function through here, right or wrong.
 const call=(id,inputs)=>run(machineById(id),S.ws[id].prog,inputs);
 const panel=createPanel({
+ knowsTypes:()=>!!S.ideas.types,has:k=>S.keys.includes(k),
+ explain(id){
+  const m=machineById(id),i=m.ideas.find(i=>S.ideas[i]!=='seen')||m.ideas[m.ideas.length-1],c=ideaById(i).cls;
+  if(c&&!S.ideas[i]&&!LESSONS[c].keys.every(k=>S.keys.includes(k)))return tablet.open('ideas');
+  tablet.explain(i,()=>panel.redraw());
+ },
  sheet:id=>({...machineById(id),tools:machineById(id).tools.filter(k=>S.keys.includes(k))}),
  workspace:id=>S.ws[id],
  lockNote,changed:save,
@@ -579,12 +629,21 @@ const panel=createPanel({
  onClose(){
   hud();$('fbike').hidden=true;
   const id=S.flags.news;
-  if(id){delete S.flags.news;say('Uncle Erdős',machineById(id).fixed+' '+erdosLine())}
+  if(!id)return;
+  delete S.flags.news;
+  if(id==='change'&&!S.ideas.types)return say('Uncle Erdős',machineById(id).fixed+' Did you see the little ● next to every number? That was no decoration. Let me show you.',[{t:'Show me',f:()=>tablet.explain('types',()=>say('Uncle Erdős',erdosLine()))},{t:'Later',alt:1}]);
+  say('Uncle Erdős',machineById(id).fixed+' '+erdosLine());
  },
 });
 const arcade=createArcade({
  rule:(...inputs)=>call('bikes',inputs).value,
  onCaught(){S.caught++;hud()},
+});
+
+const tablet=createTablet({
+ state:()=>S,schedule:scheduleHTML,notes:notesHTML,clock:()=>fmt(S.t),openMap,openCode,playBikes:()=>arcade.open(),
+ changed:()=>save(),closed(){hud();panel.redraw()},
+ bountyNote(m){const g=[...new Set(missing(m).map(teacherOf))].map(c=>SCHED.find(p=>p.id===c).name);return g.length?'Take '+g.join(' and ')+' first':'Ready to fix'},
 });
 
 function placeOf(id){return id==='change'?{x:20,y:17}:id==='bikes'?{x:39,y:4}:id==='mop'?{x:S.mop.x,y:MOP_Y}:{x:S.drone.x,y:S.drone.y}}
@@ -631,6 +690,7 @@ function lesson(P,done,who){
  const ask=()=>say(name,L.ask,L.options.map((t,i)=>({t,f:()=>{
   if(i!==L.right)return say(name,'Not quite. '+L.why,[{t:'Try again',f:ask}]);
   L.keys.forEach(k=>{if(!S.keys.includes(k))S.keys.push(k)});
+  S.ideas[ideaOfClass(P.id).id]='seen';
   toast('New Math Forge keys: '+L.label,'good');hud();
   say(name,'Right! '+L.why,[{t:'Next',f:done}]);
  }})));
@@ -639,7 +699,11 @@ function lesson(P,done,who){
 
 // What the machines are doing in front of you while their code is open.
 let demo={t:0},botAt=0;
+// Nobody meets code cold: a machine's first ideas come up on the tablet before
+// its program does. They can be skipped, and only come up once.
 function openCode(id){
+ const first=machineById(id).ideas.find(i=>!S.ideas[i]&&!ideaById(i).cls);
+ if(first){joyEnd();held=-1;return tablet.explain(first,()=>openCode(id))}
  joyEnd();held=-1;S.met[id]=1;demo={t:0};
  if(id==='mop'&&S.mop.x>36)S.mop.x=33;
  if(id==='drone'){S.drone.x=28;S.drone.y=16}
@@ -734,10 +798,13 @@ function drawMop(x,y,s,now){
  if(S.mop.say&&panel.id()!=='mop')tag(c,S.mop.say,x-shake,y-s*.5);
 }
 const KEYBOARD=!matchMedia('(pointer:coarse)').matches;
+let label=null; // where the prompt was drawn, so it can be tapped
 function prompt(c,t,x,y){
- c.font='700 15px "Baloo 2",system-ui,sans-serif';const w=c.measureText(t).width+20;
+ const h=KEYBOARD?26:38;if(!KEYBOARD)y+=y<(R.p.y+.5)*ts-view.cy?-6:6;
+ c.font='700 '+(KEYBOARD?15:17)+'px "Baloo 2",system-ui,sans-serif';const w=c.measureText(t).width+(KEYBOARD?20:30);
  x=Math.max(w/2+6,Math.min(vw-w/2-6,x));
- c.fillStyle='#f2c230';c.strokeStyle='#000';c.lineWidth=2;rr(c,x-w/2,y-13,w,26,9);c.fill();c.stroke();
+ c.fillStyle='#f2c230';c.strokeStyle='#000';c.lineWidth=2;rr(c,x-w/2,y-h/2,w,h,9);c.fill();c.stroke();
+ label={x0:x-w/2,x1:x+w/2,y0:y-h/2,y1:y+h/2};
  c.fillStyle='#1d1a26';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+1);
 }
 function bang(c,x,y,r,on){c.fillStyle=on?'#f2c230':'#b9b4c9';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#1d1a26';c.font='700 '+Math.round(r*1.6)+'px "Pixelify Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('!',x,y+1)}
@@ -753,14 +820,14 @@ function drawAir(s,cx,cy,now){
   const q=m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id),mx=(q.x+.5)*s-cx,my=(q.y+.5)*s-cy-s*(m.id==='drone'?1.35:.85);
   if(!S.fixed[m.id]&&!(m.id==='mop'&&S.mop.say))bang(c,mx,my+Math.sin(now/200)*3,s*.24,!missing(m).length);
  }
+ label=null;
  const g=busy()?null:target(),lab=g?g.n?'talk':'look':'use';
  if(g){
   const q=g.n?R[g.n.id]:g.m==='mop'?R.mop:g.m==='drone'?R.drone:placeOf(g.m);
-  prompt(c,(KEYBOARD?'Space: ':'A: ')+(g.n?'talk to '+DEF[g.n.id].name:'look at '+machineById(g.m).name),(q.x+.5)*s-cx,(q.y+.5)*s-cy+(q.y>R.p.y+.4?s*.72:-s*(g.n?.75:1.4)));
+  prompt(c,((KEYBOARD?'Space: ':'')+(g.n?'talk to '+DEF[g.n.id].name:'look at '+machineById(g.m).name)).replace(/^[a-z]/,a=>a.toUpperCase()),(q.x+.5)*s-cx,(q.y+.5)*s-cy+(q.y>R.p.y+.4?s*.72:-s*(g.n?.75:1.4)));
  }
  if($('albl').textContent!==lab)$('albl').textContent=lab;
 }
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){$('tab').classList.remove('on');openCode(b.dataset.m)}});
 
 /* ---------- saving ---------- */
 const STORE='westbrook-forge-v1';let saveT=0;
@@ -772,7 +839,10 @@ function stored(){try{return JSON.parse(localStorage.getItem(STORE))}catch(_){re
 window.claude?.hot?.snapshot?.(()=>S);
 function start(d){
  d=valid(d)?d:stored();if(valid(d))S=d;
+ if(!S.ideas){S.ideas={};for(const c in LESSONS)if(LESSONS[c].keys.every(k=>S.keys.includes(k)))S.ideas[ideaOfClass(c).id]='new'} // saves from before the tablet
+ for(const n of S.npc)if(SOLID.has(M[n.y][n.x])&&DEF[n.id].role!=='lunch'){n.x=DEF[n.id].x;n.y=DEF[n.id].y}
  snapR();resize();hud();
+ if(!KEYBOARD)$('hint').textContent='Drag to walk. Tap someone nearby to talk.';
  if(KEYBOARD){$('hint').textContent='Arrow keys or WASD to walk. Space to talk, or click someone.';$('abtn').firstChild.textContent='Space';$('abtn').classList.add('kb')}
  if(S.moves>=8)$('hint').style.display='none';
  if(document.fonts&&document.fonts.load)document.fonts.load('700 20px "Pixelify Sans"').then(()=>{build()}).catch(()=>{});
@@ -782,4 +852,4 @@ function start(d){
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 // For poking at it from the console.
-window.westbrook={screen:(x,y)=>[(x+.5)*ts-view.cx,(y+.5)*ts-view.cy],state:()=>S,open:openCode,arcade,passes,reset(){S=fresh();snapR();hud()}};
+window.westbrook={tablet,map:()=>({M,SOLID:[...SOLID],NPCS}),screen:(x,y)=>[(x+.5)*ts-view.cx,(y+.5)*ts-view.cy],state:()=>S,open:openCode,arcade,passes,reset(){S=fresh();snapR();hud()}};

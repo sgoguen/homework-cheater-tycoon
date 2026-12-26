@@ -7,12 +7,17 @@ you edit it.
 - `js/machines.js`: the machines (signature, checks, answer, generator) and what each class teaches
 - `js/game.js`: the school map prototype, plus machines, lessons and bounties
 - `js/panel.js`: the editor panel, with its window onto the map
+- `js/palette.js`: the tools under the program, and what typing a key does
+- `js/tablet.js`: the tablet. A program on its home screen is one entry in `APPS`
+- `js/ideas.js`: the ideas characters explain. Each is a few pages with something to try
 - `js/bikes.js`, `js/arcade.js`: Light Bikes, its homework disguise and the boss key
 - `forge/`: copied from `math-forge-3000/src`, without `sheets.js` and `ui/app.js`
 
 One change to `forge/` is worth taking back to math-forge-3000: a true-or-false
 slot can now start from a number and compare it, so `cell ≠ 0 or (x < 0)` can be
-built. It touches `editor/menu.js`, `editor/workspace.js` and `ui/toolbox.js`.
+built. It touches `editor/menu.js`, `editor/workspace.js` and `ui/toolbox.js`. The type
+names in `ui/icons.js` and `ui/code-view.js` can also switch to plain words, for
+players who haven't met types yet.
 
 No build step. Inside the math-forge-3000 repo this is the `school/` folder: run
 `npm start` there and open http://localhost:3000/school/ (keep the last slash).

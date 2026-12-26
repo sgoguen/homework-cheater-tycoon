@@ -10,6 +10,12 @@ const SHAPES = {
 };
 
 export const shape = (t) => (t ? `<svg class="sh" viewBox="0 0 16 16" aria-hidden="true">${SHAPES[t]}</svg>` : '');
-export const typeChip = (t) => `<span class="tyc t-${t}">${shape(t)}${t}</span>`;
+// Before a player has met types, they're called by plain words instead.
+const PLAIN = { Int: 'number', Bool: 'true or false', Text: 'words', Fraction: 'fraction' };
+let plain = false;
+export const setPlainTypes = (on) => { plain = on; };
+export const typeName = (t) => (plain ? PLAIN[t] : t);
+export const typeChip = (t) => `<span class="tyc t-${t}">${shape(t)}${typeName(t)}</span>`;
+export const isPlain = () => plain;
 
 export const STAR = '<svg viewBox="0 0 64 64"><path d="M32 3l8.6 17.5 19.3 2.8-14 13.6 3.3 19.2L32 47l-17.2 9.1 3.3-19.2-14-13.6 19.3-2.8z" fill="#ffd43b" stroke="#f59f00" stroke-width="3" stroke-linejoin="round"/></svg>';

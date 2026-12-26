@@ -4,7 +4,7 @@ import { OPS, stepOut } from '../lang/ops.js';
 import { endAt } from '../lang/ast.js';
 import { headType, chainType } from '../lang/typing.js';
 import { format } from '../lang/values.js';
-import { esc, shape } from './icons.js';
+import { esc, shape, typeName, isPlain } from './icons.js';
 
 /** ctx = { sheet, prog, cur, trace } */
 export function renderCode(ctx) {
@@ -13,11 +13,17 @@ export function renderCode(ctx) {
     `<div class="ln let" data-c="${l.body.id}" data-at="${endAt(l.body)}" data-hk="let:${esc(l.name)}:">` +
     `<div class="cd"><b class="kw">let</b><b class="nm">${esc(l.name)}</b><b class="kw">=</b>${inner(ctx, l.body, null, i, true)}</div>` +
     `${valueCell(chainType(sheet, prog, l.body, i), ctx.trace[l.id])}</div>`).join('');
-  const sig = sheet.params.map(([p, t]) => `<span class="prm t-${t}">${shape(t)}${esc(p)}: ${t}</span>`).join('');
+  const sig = sheet.params.map(([p, t]) => `<span class="prm t-${t}">${shape(t)}${esc(p)}${isPlain() ? '' : ': ' + t}</span>`).join('');
+  if (isPlain()) {
+    return `<div class="head plain"><span class="fn">${esc(sheet.fn)}</span><span>takes</span>${sig}<span>and answers with a</span>` +
+      `<span class="prm t-${sheet.ret}">${shape(sheet.ret)}${typeName(sheet.ret)}</span></div><div class="bd">${lets}${mainChain(ctx)}</div>`;
+  }
   return `<div class="head"><span class="k">let</span><span class="fn">${esc(sheet.fn)}</span>${sig}<span>:</span>` +
     `<span class="prm t-${sheet.ret}">${shape(sheet.ret)}${sheet.ret}</span><span class="k">=</span></div>` +
     `<div class="bd">${lets}${mainChain(ctx)}</div>`;
 }
+
+const shapeOf = (t) => `${isPlain() ? 'a ' : ''}<span class="t-${t} ty">${shape(t)}${typeName(t)}</span>`;
 
 function valueCell(t, v) {
   return `<span class="val${v === undefined ? ' no' : ''}"><span class="t-${t || 'any'}">${shape(t)}</span>` +
@@ -30,7 +36,7 @@ function head(ctx, ch, expected, root) {
   if (h.k === 'hole') {
     const sel = here && ctx.cur.at === 0;
     return `<span class="hole t-${expected || 'any'}${sel ? ' sel' : ''}" ${at} data-hk="hole">` +
-      `${sel ? '<i class="cur"></i>' : ''}${expected ? shape(expected) + expected : 'start'}</span>`;
+      `${sel ? '<i class="cur"></i>' : ''}${expected ? shape(expected) + typeName(expected) : 'start'}</span>`;
   }
   const pre = here && ctx.cur.at >= 1 ? ' pre' : '';
   if (h.k === 'rec') {
@@ -91,9 +97,9 @@ function mainChain(ctx) {
     rows.push(`<div class="ln curln" data-c="${ch.id}" data-at="${cur.at}"><div class="cd"><i class="cur"></i><span class="ghost">next step goes here</span></div></div>`);
   }
   const end = chainType(sheet, prog, ch, root), r = sheet.ret;
-  const msg = end === r ? `✓ The answer is ${shape(r)} ${r}`
-    : end ? `This makes ${shape(end)} ${end}. The answer needs ${shape(r)} ${r}`
-      : `The answer needs ${shape(r)} ${r}`;
+  const msg = end === r ? `✓ The answer is ${shapeOf(r)}`
+    : end ? `This makes ${shapeOf(end)}. The answer needs ${shapeOf(r)}`
+      : `The answer needs ${shapeOf(r)}`;
   rows.push(`<div class="sock ${end ? (end === r ? 'ok' : 'no') : ''}" data-c="${ch.id}" data-at="${endAt(ch)}">${msg}</div>`);
   return rows.join('');
 }

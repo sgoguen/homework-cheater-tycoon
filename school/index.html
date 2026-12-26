@@ -32,26 +32,29 @@
 
 <section id="forge" aria-label="Math Forge 3000" hidden>
   <header id="fbar">
-    <button id="fclose" type="button">‹ Back to school</button>
+    <button id="fclose" type="button">‹ School</button>
     <b id="fname"></b>
+    <button id="fwhy" type="button">Explain</button>
     <button id="showme" type="button">Show me</button>
   </header>
   <div id="fview"><canvas id="fbike" hidden></canvas><div id="fsay" aria-live="off"></div></div>
+  <div class="checks" id="checks"></div>
   <main class="left">
     <div class="sheet" id="sheet"></div>
     <div class="code" id="code" aria-label="Program"></div>
-    <div class="checks" id="checks"></div>
     <div class="toast" id="ftoast" role="status" hidden></div>
   </main>
   <aside class="tool" id="toolwrap" aria-label="Toolbox">
-    <div id="tool"></div>
-    <div class="keyrow" id="keyrow">
-      <button class="kr" id="bk" data-k="bk">⌫<small>back</small></button>
-      <button class="kr" id="un" data-k="un">↶<small>undo</small></button>
-      <button class="kr" id="re" data-k="re">↷<small>redo</small></button>
-      <button class="kr" id="hp" data-k="hp">?<small>help</small></button>
-      <button class="kr" id="run" data-k="run">▶<small>trace</small></button>
+    <div id="pbar"><span id="ptitle"></span><kbd id="typed" hidden></kbd>
+      <div class="keyrow" id="keyrow">
+        <button class="kr" id="bk" data-k="bk" title="Take back the last step (Backspace)" aria-label="Backspace">⌫</button>
+        <button class="kr" id="un" data-k="un" title="Undo" aria-label="Undo">↶</button>
+        <button class="kr" id="re" data-k="re" title="Redo" aria-label="Redo">↷</button>
+        <button class="kr" id="hp" data-k="hp" title="What does this do?" aria-label="Help">?</button>
+        <button class="kr" id="run" data-k="run" title="Play the program line by line" aria-label="Trace">▶</button>
+      </div>
     </div>
+    <div id="tool"></div>
   </aside>
 </section>
 
@@ -62,7 +65,7 @@
   <div id="armsg" role="status" hidden></div>
 </section>
 
-<div class="modal" id="tab"><div class="bezel"><div class="screen" id="tabs"></div><div class="bz"><span>Westbrook Middle · school tablet</span><button type="button" data-close>Close</button></div></div></div>
+<div class="modal" id="tab" role="dialog" aria-label="School tablet"><div class="bezel"><div id="tabtop"><span id="tabname"></span><span id="tabtime"></span></div><div class="screen" id="tabs"></div><div class="bz" id="tabnav"></div></div></div>
 <div class="modal" id="map"><div class="mapp"><h2>Westbrook Middle School</h2><canvas id="mapc"></canvas><div class="bz"><span>Your next class is outlined. A ! is something broken.</span><button type="button" data-close>Close</button></div></div></div>
 <div class="modal" id="rep"><div class="bezel"><div class="screen" id="reps"></div><div class="bz"><span>End of day</span><button type="button" id="again">Next day</button></div></div></div>
 <div id="fade"><b id="fb"></b><span id="fs"></span></div>
