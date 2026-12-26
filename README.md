@@ -31,6 +31,6 @@ npm test         # the game's tests and the editor's
 
 ## Publish it
 
-GitHub Pages serves the `main` branch from its root folder, so a push to `main`
-updates the site. Keep paths relative (`js/game.js`, not `/js/game.js`), because
+A push to `main` runs the tests and, if they pass, updates the site on GitHub Pages
+(`.github/workflows/pages.yml`). Keep paths relative (`js/game.js`, not `/js/game.js`), because
 the site lives in a subfolder.
