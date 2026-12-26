@@ -1,5 +1,5 @@
 // Tiny static server with no dependencies: node scripts/serve.js [port]
-// (Browsers won't load ES modules from file://, so the editor needs one.)
+// (Browsers won't load ES modules from file://, so the game needs one.)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -20,4 +20,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`Math Forge 3000 editor: http://localhost:${port}/`));
+}).listen(port, () => console.log(`Math Forge at Westbrook: http://localhost:${port}/`));

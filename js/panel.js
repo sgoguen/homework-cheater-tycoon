@@ -1,6 +1,6 @@
 // Math Forge inside the game. The left part of the panel is a window onto the
 // map, where the machine keeps running on whatever the program says right now.
-// Adapted from math-forge-3000/src/ui/app.js; the language, menus and drawing
+// Adapted from editor/src/ui/app.js; the language, menus and drawing
 // come from forge/.
 import { num, ref, field, str, bool, rec, hole, endAt, findChain } from '../forge/lang/ast.js';
 import { gradeAll, traceRun, run } from '../forge/lang/eval.js';

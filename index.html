@@ -3,39 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Math Forge 3000 · code editor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%223%22 y=%226%22 width=%2226%22 height=%2221%22 rx=%227%22 fill=%22%23ffd43b%22/%3E%3Crect x=%227%22 y=%2210%22 width=%2218%22 height=%2212%22 rx=%224%22 fill=%22%231f2340%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<title>Math Forge at Westbrook</title>
+<meta name="claude:search" content="A top-down school game blended with a code editor. Walk a pixel-style middle school with a joystick or arrow keys, go to classes to earn new code blocks, and fix broken machines by opening their functions in Math Forge 3000. The machine keeps running on your code while you edit: a juice machine, a mop bot, a drone and a Tron-style light bikes game with a boss key.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="school.css">
+<link rel="stylesheet" href="forge.css">
+<link rel="stylesheet" href="blend.css">
 </head>
 <body>
-<div class="app">
-  <header class="bar">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="21" rx="7" fill="#ffd43b"/><rect x="7" y="10" width="18" height="12" rx="4" fill="#1f2340"/><circle cx="12.5" cy="16" r="2.4" fill="#51cf66"/><circle cx="19.5" cy="16" r="2.4" fill="#51cf66"/><rect x="14.5" y="1.5" width="3" height="5" rx="1.5" fill="#ffd43b"/><circle cx="16" cy="2.5" r="2.3" fill="#ff8a3d"/></svg><span>Math Forge 3000</span></div>
-    <nav class="tabs" id="tabs" aria-label="Worksheets"></nav>
-    <button id="showme">Show me</button>
+<div id="game">
+  <canvas id="stage" aria-label="School map. Drag to walk, or use the arrow keys."></canvas>
+  <div id="hud">
+    <div id="clock">7:45 AM</div>
+    <div id="info"><div id="next">Next: Math at 8:00</div><div id="loc">Bus stop</div></div>
+    <button class="hb" id="mapb" type="button">Map</button>
+    <button class="hb" id="tabb" type="button">Tablet</button>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="hint">Drag anywhere to walk. Press A to talk or use.</div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="ctl">
+    <button id="wbtn" type="button">Wait<br>1 min</button>
+    <button id="abtn" type="button">A<br><span id="albl">talk</span></button>
+  </div>
+</div>
+<div id="dlg" role="dialog" aria-live="polite"><h3 id="dnm"></h3><p id="dtx"></p><div id="dch"></div></div>
+
+<section id="forge" aria-label="Math Forge 3000" hidden>
+  <header id="fbar">
+    <button id="fclose" type="button">‹ School</button>
+    <b id="fname"></b>
+    <button id="fwhy" type="button">Explain</button>
+    <button id="showme" type="button">Show me</button>
   </header>
+  <div id="fview"><canvas id="fbike" hidden></canvas><div id="fsay" aria-live="off"></div></div>
+  <div class="checks" id="checks"></div>
   <main class="left">
     <div class="sheet" id="sheet"></div>
     <div class="code" id="code" aria-label="Program"></div>
-    <div class="checks" id="checks"></div>
-    <div class="toast" id="toast" hidden></div>
+    <div class="toast" id="ftoast" role="status" hidden></div>
   </main>
   <aside class="tool" id="toolwrap" aria-label="Toolbox">
-    <div id="tool" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
-    <div class="keyrow">
-      <button class="kr" id="bk" data-k="bk">⌫<small>back</small></button>
-      <button class="kr" id="un" data-k="un">↶<small>undo</small></button>
-      <button class="kr" id="re" data-k="re">↷<small>redo</small></button>
-      <button class="kr" id="hp" data-k="hp">?<small>help</small></button>
-      <button class="kr" id="run" data-k="run">▶<small>run</small></button>
+    <div id="pbar"><span id="ptitle"></span><kbd id="typed" hidden></kbd>
+      <div class="keyrow" id="keyrow">
+        <button class="kr" id="bk" data-k="bk" title="Take back the last step (Backspace)" aria-label="Backspace">⌫</button>
+        <button class="kr" id="un" data-k="un" title="Undo" aria-label="Undo">↶</button>
+        <button class="kr" id="re" data-k="re" title="Redo" aria-label="Redo">↷</button>
+        <button class="kr" id="hp" data-k="hp" title="What does this do?" aria-label="Help">?</button>
+        <button class="kr" id="run" data-k="run" title="Play the program line by line" aria-label="Trace">▶</button>
+      </div>
     </div>
+    <div id="tool"></div>
   </aside>
-</div>
-<script type="module">
-import { start } from './src/ui/app.js';
-start();
-</script>
+</section>
+
+<section id="arcade" aria-label="Light Bikes" hidden>
+  <canvas id="arcv" aria-label="Light Bikes. Swipe or use the arrow keys to steer."></canvas>
+  <div id="arbar"><button id="arclose" type="button">Leave</button><span id="arscore"></span><button id="arboss" type="button">Boss key</button></div>
+  <div id="arpell" role="status" hidden></div>
+  <div id="armsg" role="status" hidden></div>
+</section>
+
+<div class="modal" id="tab" role="dialog" aria-label="School tablet"><div class="bezel"><div id="tabtop"><span id="tabname"></span><span id="tabtime"></span></div><div class="screen" id="tabs"></div><div class="bz" id="tabnav"></div></div></div>
+<div class="modal" id="map"><div class="mapp"><h2>Westbrook Middle School</h2><canvas id="mapc"></canvas><div class="bz"><span>Your next class is outlined. A ! is something broken.</span><button type="button" data-close>Close</button></div></div></div>
+<div class="modal" id="rep"><div class="bezel"><div class="screen" id="reps"></div><div class="bz"><span>End of day</span><button type="button" id="again">Next day</button></div></div></div>
+<div id="fade"><b id="fb"></b><span id="fs"></span></div>
+<script type="module" src="js/game.js"></script>
 </body>
 </html>
