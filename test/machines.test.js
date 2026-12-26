@@ -32,6 +32,6 @@ test('every idea a machine leans on exists, and classes teach one each', () => {
   for (const c of Object.keys(LESSONS)) assert.ok(ideaOfClass(c), c);
   for (const i of IDEAS) assert.ok(i.pages.length && i.who && i.title);
 });
-test('types come up before the first machine that shows them', () => {
-  for (const m of MACHINES) assert.ok(m.simple || m.ideas.includes('types'), m.name);
+test('types come up before the first program that shows them', () => {
+  for (const m of MACHINES) assert.ok(m.simple || ['compare', 'logic'].some((i) => m.ideas.includes(i)), m.name);
 });

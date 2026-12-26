@@ -1,92 +1,29 @@
-// The school: map, people, clock and walking. This is the "Homework Tycoon
-// school map" prototype, plus machines that run on the player's own functions.
-import { MACHINES, machineById, START_KEYS, LESSONS, teacherOf } from './machines.js';
+// The school on screen: walking, talking, the machines running, and drawing
+// it all. What happens and when is in engine.js, and what people say is in
+// story.js. This is one of two ways to play them; scripts/play.js is the other.
+import { MACHINES, machineById } from './machines.js';
+import { W, H, M, MOP_Y, SOLID, WALLISH, ZONES, zoneAt, NPCS, DEF, PLAYER, DIRS, inMap } from './world.js';
+import { createGame, validState, fmt, fmtS } from './engine.js';
+import { DAYS, LAST_DAY, FEE, NAMES, money, evening, jobOpen } from './story.js';
 import { createPanel, passes } from './panel.js';
+import { createWorksheet } from './worksheet.js';
 import { createArcade } from './arcade.js';
 import { createTablet } from './tablet.js';
-import { ideaById, ideaOfClass } from './ideas.js';
 import * as Bikes from './bikes.js';
 import { run } from '../forge/lang/eval.js';
-import { newWorkspace } from '../forge/editor/workspace.js';
 
-/* ---------- map ---------- */
-const W=41,H=28;
-const CR=['KKKKKKK',',,,T,,,',',,,,,,,',',d,d,d,',',,,,,,,',',d,d,d,',',,,,,,,'];
-const SC=CR.map(r=>r.replace(/,/g,';'));
-const LIB=['BBBBBBB','_______','BB___BB','_______','BB___BB','t_____t','_______'];
-const CAF=[':::::::::::::','cccccc:::::::',':::::::::::::',':tttt:::tttt:',':::::::::::::',':tttt:::tttt:',':::::::::::::'];
-const OFF=['____','____','____','_TT_','____','____','BBBB'];
-const GYM=['g','g','g','g','g','g','Z'].map(c=>c.repeat(16));
-const rows=['#'.repeat(W)];
-for(let i=0;i<7;i++)rows.push('#'+CR[i]+'#'+CR[i]+'#'+SC[i]+'#'+CR[i]+'#'+LIB[i]+'#');
-rows.push('#LLLDLLL#LLLDLLL#LLLDLLL#LLLDLLL#LLLDLLL#');
-for(let i=0;i<3;i++)rows.push('#'+'.'.repeat(39)+'#');
-rows.push('#LLLLLLDLLLLLL#LLDL#...#LLLLLLLDLLLLLLLL#');
-for(let i=0;i<7;i++)rows.push('#'+CAF[i]+'#'+OFF[i]+'#...#'+GYM[i]+'#');
-rows.push('#'.repeat(20)+'FFF'+'#'.repeat(18));
-const M=rows.map(r=>r.split(''));
-for(let y=21;y<H;y++){const r=[];for(let x=0;x<W;x++){let c='"';if(y===25)c='s';else if(y>25)c='r';else if(x===0||x===40)c='f';else if(x>=20&&x<=22)c='p';r.push(c)}M.push(r)}
-const put=(x,y,c)=>{M[y][x]=c};
-[[3,22],[9,23],[31,22],[37,23],[14,24]].forEach(([x,y])=>put(x,y,'O'));
-put(18,22,'P');put(12,22,'b');put(27,22,'b');put(24,24,'S');
-for(let x=5;x<=9;x++)put(x,26,'U');
-put(20,17,'V');put(39,4,'C');put(0,11,'H');put(40,11,'H');
-const MOP_Y=11;
-const SOLID=new Set('#LKTdtcBZOPbSUfVCH'.split(''));
-const WALLISH=new Set(['#','L','K']);
+const PLACED = MACHINES.filter((m) => !m.hw); // the ones you can walk up to
 
-const ZONES=[
- {n:'Math room',k:'math',a:[1,1,7,7]},{n:'English room',k:'english',a:[9,1,15,7]},
- {n:'Science lab',k:'science',a:[17,1,23,7]},{n:'History room',k:'history',a:[25,1,31,7]},
- {n:'Library',k:'library',a:[33,1,39,7]},{n:'Main hallway',k:'hall',a:[1,8,39,11]},
- {n:'Front hall',k:'hall',a:[20,12,22,20]},{n:'Cafeteria',k:'cafe',a:[1,12,13,19]},
- {n:'Front office',k:'office',a:[15,12,18,19]},{n:'Gym',k:'gym',a:[24,12,39,19]},
- {n:'Schoolyard',k:'yard',a:[0,21,40,24]},{n:'Bus stop',k:'street',a:[0,25,40,27]}];
-const zoneAt=(x,y)=>ZONES.find(z=>x>=z.a[0]&&y>=z.a[1]&&x<=z.a[2]&&y<=z.a[3])||{n:'Westbrook Middle',k:'none'};
-
-/* ---------- schedule ---------- */
-const hm=(h,m)=>(h*60+m)*60, STEP=10, DAY_END=hm(14,0);
-const SCHED=[
- {id:'math',name:'Math',zone:'math',room:'Math room',s:hm(8,0),e:hm(8,45),who:'Ms. Ortiz',topic:'Remainders: what is left over after dividing',hw:'20 remainder problems, page 112'},
- {id:'english',name:'English',zone:'english',room:'English room',s:hm(8,55),e:hm(9,40),who:'Mr. Bell',topic:'If, then and else in a sentence',hw:'Diagram 15 if-sentences'},
- {id:'science',name:'Science',zone:'science',room:'Science lab',s:hm(9,50),e:hm(10,35),who:'Dr. Kwan',topic:'Measuring and comparing',hw:'Lab write-up: melting ice'},
- {id:'lunch',name:'Lunch',zone:'cafe',room:'Cafeteria',s:hm(10,45),e:hm(11,15),lunch:true},
- {id:'history',name:'History',zone:'history',room:'History room',s:hm(11,25),e:hm(12,10),who:'Mr. Abbott',topic:'Who could vote: rules with and, or, not',hw:'Read the town charter'},
- {id:'gym',name:'Gym',zone:'gym',room:'Gym',s:hm(12,20),e:hm(13,5),who:'Coach Ruiz',topic:'Dodgeball (mostly dodging)',hw:''},
- {id:'study',name:'Study hall',zone:'library',room:'Library',s:hm(13,15),e:hm(14,0),who:'Mrs. Pell',topic:'Quiet reading',hw:'Book report outline'}];
-const fmt=t=>{let h=Math.floor(t/3600),m=Math.floor(t%3600/60);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap};
-const fmtS=t=>fmt(t).replace(/ (AM|PM)/,'');
-
-/* ---------- people ---------- */
-const NPCS=[
- {id:'ortiz',name:'Ms. Ortiz',x:3,y:2,shirt:'#c0392b',hair:'#3b2416',skin:'#c68642',role:'teacher',cls:'math'},
- {id:'bell',name:'Mr. Bell',x:11,y:2,shirt:'#2e6db4',hair:'#9a9a9a',skin:'#f1c27d',role:'teacher',cls:'english'},
- {id:'kwan',name:'Dr. Kwan',x:19,y:2,shirt:'#f4f4f4',hair:'#111',skin:'#e0ac69',role:'teacher',cls:'science'},
- {id:'abbott',name:'Mr. Abbott',x:27,y:2,shirt:'#6b4f2a',hair:'#dedede',skin:'#ffdbac',role:'teacher',cls:'history'},
- {id:'pell',name:'Mrs. Pell',x:36,y:2,shirt:'#7a3e9d',hair:'#b5651d',skin:'#8d5524',role:'teacher',cls:'study'},
- {id:'erdos',name:'Prof. Erdős',x:22,y:14,shirt:'#8b8f99',hair:'#f2f2f2',skin:'#f1c27d',role:'erdos'},
- {id:'dex',name:'Dex',x:34,y:6,shirt:'#2a2a2a',hair:'#111',skin:'#c68642',role:'dex'},
- {id:'dot',name:'Mrs. Dot',x:3,y:13,shirt:'#ffffff',hair:'#e6e6e6',skin:'#ffdbac',role:'lunch'},
- {id:'grim',name:'Principal Grimsby',x:17,y:17,shirt:'#333a4d',hair:'#5a5a5a',skin:'#f1c27d',role:'principal'},
- {id:'ruiz',name:'Coach Ruiz',x:31,y:15,shirt:'#e74c3c',hair:'#222',skin:'#8d5524',role:'teacher',cls:'gym'},
- {id:'priya',name:'Priya, hall monitor',x:30,y:10,shirt:'#ff8c1a',hair:'#1a1a1a',skin:'#c68642',role:'monitor',wander:'hall'},
- {id:'brock',name:'Brock',x:24,y:9,shirt:'#5a6b2f',hair:'#c9a227',skin:'#f1c27d',role:'bully',big:true},
- {id:'milo',name:'Milo',x:19,y:23,shirt:'#3fa7d6',hair:'#6b3e1f',skin:'#ffdbac',role:'friend'},
- {id:'k1',name:'Ana',x:8,y:10,shirt:'#e84393',hair:'#2d1b0e',skin:'#e0ac69',role:'kid',wander:'hall'},
- {id:'k2',name:'Theo',x:15,y:11,shirt:'#00a8a8',hair:'#d4a017',skin:'#ffdbac',role:'kid',wander:'hall'},
- {id:'k3',name:'Jules',x:8,y:17,shirt:'#6c5ce7',hair:'#111',skin:'#8d5524',role:'kid',wander:'cafe'},
- {id:'k4',name:'Sam',x:30,y:16,shirt:'#2ecc71',hair:'#7b3f00',skin:'#f1c27d',role:'kid',wander:'gym'},
- {id:'k5',name:'Rosa',x:10,y:22,shirt:'#fd7e14',hair:'#3b2416',skin:'#c68642',role:'kid',wander:'yard'},
- {id:'k6',name:'Kenji',x:33,y:23,shirt:'#0984e3',hair:'#111',skin:'#e0ac69',role:'kid',wander:'yard'}];
-const DEF=Object.fromEntries(NPCS.map(n=>[n.id,n]));
-const PLAYER={name:'You',shirt:'#f2c230',hair:'#4a2c17',skin:'#e0ac69'};
-const KID_LINES=['Did you finish the math homework? Me neither.','My tablet froze again. E-ink is so slow.','Brock took my lunch money. Again.','I heard Dex can make the tablets do stuff they are not supposed to.','Priya wrote me up for walking too slow. Too slow!','Dodgeball in gym today. Pray for me.','Mrs. Dot\'s mystery tacos are actually good.','If you\'re late, Ms. Ortiz does the stare.','I copied Theo\'s homework and we both got the same one wrong.','The library has a computer from like 1985. It still works.'];
-
-/* ---------- state ---------- */
-const DIRS=[[0,1],[-1,0],[1,0],[0,-1]];
-const fresh=(old)=>({keys:[...START_KEYS],coins:100,ws:Object.fromEntries(MACHINES.map(m=>[m.id,newWorkspace(m)])),fixed:{},met:{},ideas:{},day:1,...(old&&{keys:old.keys,coins:old.coins,ws:old.ws,fixed:old.fixed,met:old.met,ideas:old.ideas,day:old.day+1}),
- juice:0,mop:{x:30,stuck:0,wet:[]},drone:{x:28,y:16,gx:35,gy:14},t:hm(7,45),p:{x:21,y:25,d:3},st:{},notes:[],tardy:0,caught:0,tray:false,flags:{},turn:0,mcd:0,moves:0,npc:NPCS.map(n=>({id:n.id,x:n.x,y:n.y,d:0}))});
-let S=fresh();
+/* ---------- the game, and how it shows up here ---------- */
+const ui={
+ scene,fade,toast:(t,c)=>toast(t,c),hud:()=>hud(),
+ code:id=>showCode(id),
+ explain(id,then){tablet.explain(id,()=>{panel.redraw();then&&then()})},
+ duel(then){arcade.open({rival:'Grimsby',onRound:then})},
+ evening:()=>report(),ending:()=>ending(),
+ morning(){snapR();hud();const d=DAYS[S.day];fade(d.name,d.small)},
+};
+const game=createGame(ui),S=game.S;
 const R={};
 const snapR=()=>{R.p={x:S.p.x,y:S.p.y};R.mop={x:S.mop.x,y:MOP_Y};R.drone={x:S.drone.x,y:S.drone.y};for(const n of S.npc)R[n.id]={x:n.x,y:n.y}};
 
@@ -100,14 +37,19 @@ function toast(msg,cls){const d=document.createElement('div');d.className='toast
 let dlgOpen=false;
 function say(name,text,choices){
  joyEnd();held=-1;
- $('dnm').textContent=name;$('dtx').textContent=text;
+ $('dnm').textContent=name;$('dtx').textContent=text;$('dlg').scrollTop=0;
  const ch=$('dch');ch.innerHTML='';
  (choices||[{t:'OK'}]).forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c.t;if(c.alt)b.className='alt';b.onclick=()=>{closeDlg();c.f&&c.f()};ch.appendChild(b)});
  $('dlg').classList.add('on');dlgOpen=true;
 }
+/** Several people talking, one box at a time. The choices come with the last one. */
+function scene(lines,choices){
+ const go=i=>{const last=i===lines.length-1;say(lines[i][0],lines[i][1],last?choices:[{t:'Next',f:()=>go(i+1)}])};
+ go(0);
+}
 function closeDlg(){$('dlg').classList.remove('on');dlgOpen=false}
 let fading=false;
-function fade(big,small,cb){fading=true;joyEnd();$('fb').textContent=big;$('fs').textContent=small;$('fade').classList.add('on');setTimeout(()=>{$('fade').classList.remove('on');fading=false;cb&&cb()},1300)}
+function fade(big,small,cb){fading=true;joyEnd();$('fb').textContent=big;$('fs').textContent=small;$('fade').classList.add('on');setTimeout(()=>{$('fade').classList.remove('on');fading=false;cb&&cb()},1700)}
 const modalOn=()=>document.querySelector('.modal.on');
 const busy=()=>dlgOpen||fading||!!modalOn()||!!panel.id()||arcade.isOpen();
 
@@ -134,27 +76,10 @@ function target(){
  if(m&&!(S.fixed[m]&&n))return{m};
  return n?{n}:null;
 }
-const curClass=()=>SCHED.find(p=>!p.lunch&&S.t>=p.s&&S.t<p.e);
-const nextUp=()=>SCHED.find(p=>!S.st[p.id]&&S.t<p.e);
-const done=p=>S.st[p.id]==='attended'||S.st[p.id]==='tardy';
-
 /* ---------- turns ---------- */
 function advance(n){
- for(let i=0;i<n;i++){
-  S.t+=S.juice>0?STEP/2:STEP;if(S.juice>0&&--S.juice===0)toast('The juice wears off.');S.turn++;npcTurn();checkTime();
-  if(monitorCheck())break;
- }
+ for(let i=0;i<n;i++){game.tick();npcTurn();if(monitorCheck())break}
  hud();
-}
-function checkTime(){
- for(const P of SCHED){
-  if(!S.st[P.id]&&!S.flags['w'+P.id]&&S.t>=P.s-120&&S.t<P.s&&zoneAt(S.p.x,S.p.y).k!==P.zone){S.flags['w'+P.id]=1;toast(P.name+' starts in 2 minutes. '+P.room+'.','bad')}
-  if(!S.st[P.id]&&S.t>=P.e){
-   if(P.lunch){S.st[P.id]='skipped';toast('Lunch is over. Your stomach growls.')}
-   else{S.st[P.id]='absent';toast('You missed '+P.name+'. Marked absent.','bad')}
-  }
- }
- if(S.t>=DAY_END&&!S.flags.bell){S.flags.bell=1;toast('Final bell! The bus is out front.','good')}
 }
 function okStep(n,x,y,zone){
  if(x<0||y<0||x>=W||y>=H)return false;
@@ -165,7 +90,7 @@ function okStep(n,x,y,zone){
  return true;
 }
 function npcTurn(){
- const cur=curClass(),pz=zoneAt(S.p.x,S.p.y).k;
+ const cur=game.inSession(),pz=zoneAt(S.p.x,S.p.y).k;
  for(const n of S.npc){
   const d=DEF[n.id];if(!d.wander)continue;
   if(d.role==='monitor'){
@@ -181,12 +106,12 @@ function npcTurn(){
 }
 function rnd(n,zone){const k=Math.floor(Math.random()*4),[dx,dy]=DIRS[k];if(okStep(n,n.x+dx,n.y+dy,zone)){n.x+=dx;n.y+=dy;n.d=k}}
 function monitorCheck(){
- const cur=curClass();if(!cur||S.turn<S.mcd)return false;
+ const cur=game.inSession();if(!cur||S.turn<S.mcd)return false;
  if(zoneAt(S.p.x,S.p.y).k!=='hall')return false;
  const m=S.npc.find(n=>n.id==='priya');
  if(Math.abs(m.x-S.p.x)+Math.abs(m.y-S.p.y)>1)return false;
  S.caught++;S.mcd=S.turn+40;
- say('Priya, hall monitor','Hall pass? No? It\'s '+fmt(S.t)+'. You should be in '+cur.name+'. I\'m writing you up. Now get to class.',[{t:'Ugh. Fine.'}]);
+ say('Priya, hall monitor','It’s '+fmt(S.t)+' and '+cur.name+' started. That’s a write-up. I don’t make the rules. I do enjoy them.',[{t:'I’m going'}]);
  toast('Write-up #'+S.caught,'bad');
  return true;
 }
@@ -196,7 +121,7 @@ function tryMove(d){
  if(busy())return;
  const [dx,dy]=DIRS[d];S.p.d=d;
  const nx=S.p.x+dx,ny=S.p.y+dy;
- if(nx<0||nx>=W||ny>=H||ny<0){toast(S.t<DAY_END?'Cutting school? The town isn\'t built yet. This prototype is just the school.':'Town is coming in a later build. Catch the bus!');return}
+ if(nx<0||nx>=W||ny>=H||ny<0){toast('You could leave. But you left your lunch in there.');return}
  const c=M[ny][nx];
  if(SOLID.has(c)){useTile(nx,ny,c,false);return}
  S.p.x=nx;S.p.y=ny;S.moves++;
@@ -207,156 +132,79 @@ function pressA(){
  if(dlgOpen){const b=$('dch').querySelector('button');b&&b.click();return}
  if(busy())return;
  const g=target();
- if(g)return g.n?talk(g.n):useMachine(g.m);
+ if(g)return g.n?talkTo(g.n):useMachine(g.m);
  const [dx,dy]=DIRS[S.p.d],x=S.p.x+dx,y=S.p.y+dy;
  if(x<0||y<0||x>=W||y>=H)return;
  useTile(x,y,M[y][x],true);
 }
 function useTile(x,y,c,fromA){
  const z=zoneAt(x,y).k,[dx,dy]=DIRS[S.p.d];
- if(c==='d')return sit(z);
- if(c==='t'){if(z==='library')return sit('library');return eat()}
- if(c==='c'||c==='T'){const n=npcAt(x+dx,y+dy);if(n)return talk(n);if(fromA)toast(c==='c'?'The serving counter. Smells like tacos.':'A teacher\'s desk. Stacks of ungraded homework.');return}
+ if(c==='d')return game.sit(z);
+ if(c==='t'){if(z==='library')return toast('Someone has carved “I WAS HERE” into the table. Under it: “WHY”.');return game.eat()}
+ if(c==='c'||c==='T'){const n=npcAt(x+dx,y+dy);if(n)return talkTo(n);if(fromA)toast(c==='c'?'The serving counter. Smells like tacos.':z==='office'?'The nameplate says HOWARD GRIMSBY. The pens are in an old floppy disk box.':'A stack of ungraded homework, and an apple nobody has dared to eat.');return}
  if(c==='V')return useMachine('change');
  if(c==='C')return useMachine('bikes');
- if(c==='H')return toast('A hatch for the mop bot. The hall wraps around: in at one end, out at the other.');
- if(c==='U')return bus();
- if(c==='S')return say('Sign','Town → (coming in a later build).');
+ if(c==='H')return toast('A hatch for the mop bot. In at this end, out at the other.');
+ if(c==='U')return game.bus();
+ if(c==='S')return say('Sign','TOWN, 1 MILE. Someone has added: “it’s fine”.');
  if(c==='b'&&fromA){toast('You sit on the bench for a minute.');advance(6);return}
  if(!fromA)return;
- const P=SCHED.find(p=>p.zone===z);
- const flav={K:P?'The board says: “'+P.topic+'”':'A chalkboard.',B:'Encyclopedias, almanacs, and one very old book on BASIC programming.',L:'Lockers. Yours is #217, down by the gym.',P:'The flag snaps in the wind.',O:'A big oak. Good shade for skipping class. Not that you would.',Z:'Bleachers. Prime spot for passing notes.',f:'A chain-link fence.','#':'A wall.',U:''};
+ const P=[...DAYS[S.day].classes].find(p=>p.zone===z);
+ const flav={K:P?'On the board: '+P.board:'The board says DO NOT ERASE. It has been erased.',B:'Encyclopedias, almanacs, and a yearbook from 1987. The computer club page has two people on it.',L:'Lockers. Yours is 217. It sticks.',P:'The flag snaps in the wind.',O:'A big oak. Good shade.',Z:'Bleachers. Something is stuck under every one.',f:'A chain-link fence.','#':'A wall.',U:''};
  toast(flav[c]||'Nothing here.');
 }
 
-/* ---------- classes ---------- */
-function sit(zone){
- const P=SCHED.find(p=>p.zone===zone);
- if(!P)return toast('An empty seat.');
- if(done(P))return say('You','You already had '+P.name+' today.');
- if(S.st[P.id]==='absent')return say('You',P.name+' is over. You were marked absent.');
- if(S.t>=P.e)return say('You',P.name+' is over for today.');
- if(S.t<P.s-20*60)return say('You',P.name+' isn\'t until '+fmt(P.s)+'. Sitting here that long would be weird.');
- const wait=S.t<P.s?'Sit and wait for class':'Slip into a seat';
- say('You',S.t<P.s?P.name+' starts at '+fmt(P.s)+'. Take a seat?':P.name+' started at '+fmt(P.s)+'. You\'re late.',[{t:wait,f:()=>attend(P)},{t:'Not yet',alt:1}]);
-}
-function attend(P){
- const late=S.t-P.s;
- if(late>15*60){S.st[P.id]='absent';hud();return say(P.who,'You\'re '+Math.round(late/60)+' minutes late. That counts as an absence. Go see the office.')}
- let head;
- if(late<=0){S.st[P.id]='attended';head='On time.'}
- else{S.st[P.id]='tardy';S.tardy++;head='Tardy by '+Math.ceil(late/60)+' min.'}
- S.t=P.e;S.notes.push({c:P.name,topic:P.topic,hw:P.hw});
- checkTime();hud();
- fade(P.name+' with '+P.who,(P.e-P.s)/60+' minutes later…',()=>{
-  toast(head,late<=0?'good':'bad');
-  const bye=()=>say(P.who,(P.hw?'Homework: '+P.hw+'.':'No homework. Go stretch.')+' Off you go.',[{t:'Got it'}]);
-  if(!LESSONS[P.id])return bye();
-  say(P.who,'Tablets out, everyone. Today is '+P.topic.toLowerCase().replace(/:.*/,'')+'.',[{t:'Open my tablet',f:()=>tablet.explain(ideaOfClass(P.id).id,()=>lesson(P,bye))}]);
- });
-}
-function eat(){
- const L=SCHED.find(p=>p.lunch);
- if(S.st.lunch)return toast(S.st.lunch==='ate'?'You already ate.':'Lunch is over.');
- if(S.t<L.s)return toast('Sitting in an empty cafeteria. Lunch is at '+fmt(L.s)+'.');
- if(!S.tray)return say('You','You need a tray from Mrs. Dot at the counter first.');
- S.tray=false;S.st.lunch='ate';S.t=Math.min(S.t+15*60,L.e);checkTime();hud();
- fade('Lunch','Mystery tacos. Surprisingly good.',()=>toast('Lunch eaten.','good'));
-}
-function bus(){
- if(S.t<DAY_END)return say('Bus driver','Bus leaves at 2:00. Can\'t take you home before the final bell.');
- say('Bus driver','Hop on. Long day?',[{t:'Ride home',f:report},{t:'One sec',alt:1}]);
-}
-
-/* ---------- talk ---------- */
-function talk(n){
- const d=DEF[n.id],cur=curClass();
- const [dx,dy]=[S.p.x-n.x,S.p.y-n.y];
+function talkTo(n){
+ const dx=S.p.x-n.x,dy=S.p.y-n.y;
  n.d=dy<0?3:dy>0?0:dx<0?1:2;
- switch(d.role){
- case 'teacher':{
-  const P=SCHED.find(p=>p.id===d.cls);
-  if(done(P))return say(d.name,'Good work today. Don\'t forget: '+(P.hw||'no homework, just stretch')+'.',again(P.id));
-  if(S.st[P.id]==='absent'||S.t>=P.e)return say(d.name,'You missed '+P.name+' today. The office will hear about it.'+(LESSONS[P.id]?' You could always ask Dex for notes.':''));
-  if(cur&&cur!==P&&!done(cur))return say(d.name,'Shouldn\'t you be in '+cur.name+' right now?');
-  if(S.t<P.s-20*60){const t={math:'Fractions today. Bring your brain.',english:'Today we diagram sentences. It\'s more fun than it sounds.',science:'Lab day! Goggles on when we start.',history:'We\'re doing the colonies. Thirteen of them!',gym:'Sneakers on. We\'re playing dodgeball.',study:'Quiet in the library, please.'};return say(d.name,P.name+' starts at '+fmt(P.s)+'. '+t[d.cls])}
-  return say(d.name,S.t<P.s?'You\'re early. '+P.name+' starts at '+fmt(P.s)+'.':'You\'re late. Class started at '+fmt(P.s)+'.',[{t:d.cls==='gym'?'Join class':'Take my seat',f:()=>attend(P)},{t:'Not yet',alt:1}]);
- }
- case 'kid':return say(d.name,KID_LINES[(n.id.charCodeAt(1)*7+Math.floor(S.turn/30))%KID_LINES.length]);
- case 'friend':{
-  const P=nextUp();
-  if(S.t>=DAY_END)return say('Milo','School\'s out! Bus is right there.');
-  if(!P)return say('Milo','Almost done for the day.');
-  let tip=P.name+' is next at '+fmt(P.s)+', in the '+P.room+'.';
-  if(P.id==='math'&&S.t<P.s)tip='First bell is at 8:00. Math is the top-left room: through the front doors, up the hall, then all the way left. Tap Map if you get lost.';
-  return say('Milo',tip+(S.caught?' Also, watch out for Priya.':''));
- }
- case 'lunch':{
-  const L=SCHED.find(p=>p.lunch);
-  if(S.t<L.s)return say(d.name,'Lunch is at '+fmt(L.s)+', hon. Kitchen\'s still prepping.');
-  if(S.t>=L.e||S.st.lunch)return say(d.name,'Kitchen\'s closed. See you tomorrow.');
-  if(S.tray)return say(d.name,'Eat up, hon. Grab any table.');
-  S.tray=true;return say(d.name,'Mystery tacos today. Here\'s your tray. Find a table.',[{t:'Thanks!'}]);
- }
- case 'principal':
-  if(S.caught)return say(d.name,'Priya tells me you\'ve been wandering the halls during class. That goes on your permanent record.');
-  if(S.t<hm(8,0))return say(d.name,'Welcome to Westbrook Middle. First bell is at 8:00 sharp.');
-  return say(d.name,cur&&!done(cur)?'Shouldn\'t you be in '+cur.name+'? Check your tablet.':'Keep your nose clean and your tablet charged.');
- case 'monitor':return say(d.name,'Walking is fine. Running is a write-up. Hanging around during class is two write-ups.');
- case 'bully':
-  if(!S.flags.brock)return say('Brock','Nice tablet, new kid. Here\'s the deal: you do my math homework, nobody bothers you.',[{t:'Deal',f:()=>{S.flags.brock='deal';toast('Brock will remember that.')}},{t:'No way',alt:1,f:()=>{S.flags.brock='no';toast('Brock will remember that.','bad')}}]);
-  return say('Brock',S.flags.brock==='deal'?'Math homework. Tomorrow. Don\'t forget.':'Your call, kid. Hallways are long.');
- case 'erdos':return say(d.name,erdosLine(),[{t:'I’ll look'},teach('functions','What’s a function?'),...(S.fixed.change||S.ideas.types?[teach('types','What’s a type?')]:[])]);
- case 'dex':{
-  const missed=SCHED.find(p=>S.st[p.id]==='absent'&&LESSONS[p.id]&&!LESSONS[p.id].keys.every(k=>S.keys.includes(k)));
-  if(missed){
-   if(S.coins<50)return say('Dex','You skipped '+missed.name+'? I’ve got notes. 50¢. Come back when you’re not broke.');
-   return say('Dex','You skipped '+missed.name+'? I’ve got notes. 50¢.',[{t:'Buy the notes',f:()=>{S.coins-=50;lesson(missed,()=>{},'Dex')}},{t:'No thanks',alt:1}]);
-  }
-  if(S.fixed.bikes)return say('Dex','You fixed Light Bikes? Okay. Respect. I put it on your tablet, too. It’s called Graph Paper. You’re welcome.',[{t:'Nice'},teach('state','How do screens work?')]);
-  return say('Dex','See that old computer in the corner? There’s a game on it, but somebody wiped the crash rule. Nobody can lose, so nobody plays.',[{t:'I’ll look'},teach('state','How do screens work?')]);
- }
- }
+ game.talk(n.id);
 }
-
-const teach=(id,t)=>({t,alt:1,f:()=>tablet.explain(id)});
-// After class, a teacher will go over it again.
-function again(cls){const i=ideaOfClass(cls);return[{t:'OK'},...(i?[teach(i.id,'Explain it again')]:[])]}
 
 /* ---------- hud & panels ---------- */
 function hud(){
  $('clock').textContent=fmt(S.t);
- const nx=$('next'),cur=curClass(),L=SCHED.find(p=>p.lunch);
+ const nx=$('next'),cur=game.inSession(),P=game.nextClass(),g=game.goal();
  nx.className='';
- if(S.t>=DAY_END)nx.textContent='School\'s out. Bus out front.';
- else if(cur&&!S.st[cur.id]){nx.textContent='Now: '+cur.name+' (since '+fmtS(cur.s)+') · '+cur.room;nx.className='late'}
- else if(S.t>=L.s&&S.t<L.e)nx.textContent='Lunch until '+fmtS(L.e)+' · Cafeteria';
- else{const P=nextUp();if(P){const m=Math.ceil((P.s-S.t)/60);nx.textContent='Next: '+P.name+' '+fmtS(P.s)+' · '+P.room+' · '+(m>0?m+' min':'now');if(m<=3)nx.className='late'}else nx.textContent='Head to the bus at 2:00.'}
- $('loc').textContent=zoneAt(S.p.x,S.p.y).n+' · '+S.coins+'¢'+(S.juice?' · juiced':'');
+ if(cur){nx.textContent=cur.name+' started at '+fmtS(cur.s);nx.className='late'}
+ else if(P){const m=Math.ceil((P.s-S.t)/60);nx.textContent=P.name+' '+fmtS(P.s)+(m<=15?', in '+m+' min':'');if(m<=3)nx.className='late'}
+ else nx.textContent=S.day===LAST_DAY?(S.story.over?'The truck has gone':'The truck comes at 2:00'):'No more classes today';
+ $('loc').textContent=DAYS[S.day].name+' · '+money(S.coins)+(S.story.dex&&!S.story.over?' of '+money(FEE):'')+(S.juice?' · juiced':'');
+ if($('goal').dataset.id!==g.id||$('goalt').textContent!==g.text){
+  $('goalt').textContent=g.text;
+  if($('goal').dataset.id&&$('goal').dataset.id!==g.id){$('goal').classList.remove('pop');void $('goal').offsetWidth;$('goal').classList.add('pop')}
+  $('goal').dataset.id=g.id;
+ }
  save();
 }
-const MARK={attended:'present',tardy:'tardy',absent:'ABSENT',ate:'ate',skipped:'skipped'};
+const MARK={there:'there',late:'late',absent:'missed'};
 function scheduleHTML(){
- const cur=SCHED.find(p=>S.t>=p.s&&S.t<p.e),ab=SCHED.filter(p=>S.st[p.id]==='absent').length;
- return '<table>'+SCHED.map(P=>'<tr class="'+(P===cur?'now':'')+'"><td>'+fmtS(P.s)+'</td><td>'+P.name+'<br><span class="sm">'+P.room+'</span></td><td>'+(MARK[S.st[P.id]]||(P===cur?'now':''))+'</td></tr>').join('')+'</table>'
-  +'<h4>Record</h4><p>Tardies: '+S.tardy+' · Absences: '+ab+' · Write-ups: '+S.caught+'</p>';
+ return DAYS.slice(1).map((d,i)=>'<h4>'+d.name+(i+1===S.day?', today':'')+'</h4>'+(d.classes.length?'<table>'+d.classes.map(P=>'<tr><td>'+fmtS(P.s)+'</td><td>'+P.name+(P.quiz?' quiz':'')+'<br><span class="sm">'+P.who+', '+P.room.toLowerCase()+'</span></td><td>'+(i+1===S.day?MARK[S.st[P.id]]||'':'')+'</td></tr>').join('')+'</table>':'<p>No classes. The truck comes at 2:00.</p>')).join('');
 }
-function notesHTML(){
- return '<h4>From class</h4>'+(S.notes.map(n=>'<p>› '+n.c+': '+n.topic+'</p>').join('')||'<p class="sm">No notes yet. Go to class!</p>')
-  +'<h4>Homework due tomorrow</h4>'+(S.notes.filter(n=>n.hw).map(n=>'<p>› '+n.c+': '+n.hw+'</p>').join('')||'<p class="sm">Nothing yet. Lucky you.</p>');
+function formHTML(){
+ const t=S.story,row=(ok,a,b)=>'<div class="prog"><span><b>'+(ok?'☑':'☐')+' '+a+'</b><br><span class="sm">'+b+'</span></span></div>';
+ return '<h2>Club application</h2><p>Westbrook Computer Club</p>'+row(S.coins>=FEE||t.over,'Fee, '+money(FEE),t.over?'Paid':'You have '+money(S.coins))
+  +row(t.signed.length>=NAMES,NAMES+' names',t.signed.map(id=>id==='you'?'You':DEF[id].name).join(', '))
+  +row(S.fixed.bikes,'One working project',S.fixed.bikes?'Light Bikes. You can lose now.':'Light Bikes. Nobody can lose, so nobody can finish.')
+  +'<p class="sm">'+(t.over?'APPROVED. H. Grimsby':'Hand in to Principal Grimsby before Friday, 2:00.')+'</p>';
 }
-function openTab(){joyEnd();held=-1;tablet.open()}
+function openTab(app){joyEnd();held=-1;tablet.open(typeof app==='string'?app:'home')}
 function report(){
- const att=SCHED.filter(p=>!p.lunch&&done(p)).length,tot=SCHED.filter(p=>!p.lunch).length;
- const ab=SCHED.filter(p=>S.st[p.id]==='absent').length;
- const grade=ab===0&&S.tardy===0&&S.caught===0?'Perfect day.':ab>2?'The office is calling home.':'Not bad. Tomorrow, the homework is waiting.';
- $('reps').innerHTML='<h2>Day '+S.day+' report</h2><p class="sm">Westbrook Middle School</p><h4>Classes</h4><table>'
-  +SCHED.map(P=>'<tr><td>'+P.name+'</td><td>'+(MARK[S.st[P.id]]||'-')+'</td></tr>').join('')+'</table>'
-  +'<h4>Totals</h4><p>Attended '+att+' of '+tot+' · Tardies '+S.tardy+' · Write-ups '+S.caught+'</p>'
-  +'<p>Brock deal: '+(S.flags.brock==='deal'?'yes (uh oh)':S.flags.brock==='no'?'refused':'never met')+'</p>'
-  +'<p>Machines fixed: '+Object.keys(S.fixed).length+' of '+MACHINES.length+' · Pocket: '+S.coins+'¢</p><p>Homework assigned: '+S.notes.filter(n=>n.hw).length+'</p><h4>Verdict</h4><p>'+grade+'</p>';
- $('rep').classList.add('on');
+ const t=S.story;
+ $('reps').innerHTML='<h2>'+DAYS[S.day].name+' night</h2><p>'+evening(S)+'</p>'+(t.dex?formHTML():'<p>There’s a boy in the library with a problem. It’ll still be there tomorrow.</p>');
+ $('again').textContent=DAYS[S.day+1].name;$('repn').textContent=['','Three days until the truck','Two days until the truck','The truck comes tomorrow'][S.day];
+ repNext=()=>game.nextDay();$('rep').classList.add('on');
 }
+function ending(){
+ const t=S.story,taught=Object.values(t.deal).filter(d=>d==='taught').length;
+ $('reps').innerHTML='<h2>Application approved</h2><p>At 2:00 the truck leaves with a tablet charger nobody had plugged in yet.</p>'
+  +'<p>Westbrook Computer Club meets Mondays at 3:00, in the library. Members: '+t.signed.map(id=>id==='you'?'you':DEF[id].name).join(', ')+', and H. Grimsby, who brings his own chair.</p>'
+  +(t.lent?'<p>You owe Milo '+money(t.lent)+'.</p>':'')
+  +'<h4>What you wrote</h4><p>'+MACHINES.filter(m=>S.fixed[m.id]).map(m=>m.fn).join(', ')+'</p>'
+  +'<p>'+(taught>=3?'Three people can now do something they used to pay for.':taught?'You sold some of it and taught some of it. The ones you taught still talk to you first.':'You earned '+money(t.earned)+', and nobody asked how any of it works.')+'</p>'
+  +'<h4>Monday</h4><p>Every one of them wants to make a game. That part of the story isn’t written yet.</p>';
+ $('again').textContent='Look around';$('repn').textContent='';repNext=()=>{};$('rep').classList.add('on');
+}
+let repNext=()=>{};
 const LABELS=[['Math',4.5,4.5],['English',12.5,4.5],['Science',20.5,4.5],['History',28.5,4.5],['Library',36.5,4.5],['Cafeteria',7.5,17],['Office',17,14],['Gym',32,15.5],['Front doors',21.5,21.4],['Bus',7.5,26.5]];
 function openMap(){
  joyEnd();$('map').classList.add('on');
@@ -365,11 +213,11 @@ function openMap(){
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  g.drawImage(off,0,0,w,h);
  const k=w/W;
- const P=nextUp();
- if(P){const z=ZONES.find(z=>z.k===P.zone);g.strokeStyle='#f2c230';g.lineWidth=3;g.strokeRect(z.a[0]*k,z.a[1]*k,(z.a[2]-z.a[0]+1)*k,(z.a[3]-z.a[1]+1)*k)}
+ const goal=game.goal(),gz=goal.at.z;
+ if(gz){const z=ZONES.find(z=>z.k===gz);g.strokeStyle='#f2c230';g.lineWidth=3;g.strokeRect(z.a[0]*k,z.a[1]*k,(z.a[2]-z.a[0]+1)*k,(z.a[3]-z.a[1]+1)*k)}
  g.font='700 '+Math.max(12,k*.9)+'px "Pixelify Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  for(const [t,x,y] of LABELS){g.lineWidth=4;g.strokeStyle='#000';g.strokeText(t,x*k,y*k);g.fillStyle='#fff';g.fillText(t,x*k,y*k)}
- for(const m of MACHINES)if(!S.fixed[m.id]){const q=placeOf(m.id);bang(g,(q.x+.5)*k,(q.y+.5)*k,Math.max(8,k*.6),true)}
+ const gq=goalSpot(goal);if(gq)bang(g,(gq.x+.5)*k,(gq.y+.5)*k,Math.max(10,k*.7),true);
  const px=(S.p.x+.5)*k,py=(S.p.y+.5)*k;
  g.fillStyle='#f2c230';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.arc(px,py,Math.max(5,k*.45),0,7);g.fill();g.stroke();
  g.font='700 '+Math.max(12,k*.7)+'px "Pixelify Sans",sans-serif';g.lineWidth=4;g.strokeText('You',px,py-k*1.1);g.fillStyle='#f2c230';g.fillText('You',px,py-k*1.1);
@@ -552,14 +400,14 @@ cv.addEventListener('pointerup',e=>{
 function tapAt(px,py,slop){
  if(label&&px>=label.x0-6&&px<=label.x1+6&&py>=label.y0-6&&py<=label.y1+6)return pressA();
  const x=(px+view.cx)/ts-.5,y=(py+view.cy)/ts-.5,off=q=>Math.hypot(q.x-x,Math.max(0,Math.abs(q.y-.15-y)-.45));
- const all=[...S.npc.map(n=>({n,q:R[n.id]})),...MACHINES.filter(m=>!(m.id==='drone'&&S.fixed.drone)).map(m=>({m,q:m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id)}))]
+ const all=[...S.npc.map(n=>({n,q:R[n.id]})),...PLACED.filter(m=>!(m.id==='drone'&&S.fixed.drone)).map(m=>({m,q:m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id)}))]
   .map(o=>({...o,d:off(o.q)})).filter(o=>o.d<slop).sort((a,b)=>a.d-b.d);
  const o=all[0];
  if(!o)return;
  const q=o.n||placeOf(o.m.id);
  if(Math.max(Math.abs(q.x-S.p.x),Math.abs(q.y-S.p.y))>3)return toast('Walk closer to '+(o.n?'talk to '+DEF[o.n.id].name:'look at the '+o.m.name.toLowerCase())+'.');
  joyEnd();
- o.n?talk(o.n):useMachine(o.m.id);
+ o.n?talkTo(o.n):useMachine(o.m.id);
 }
 /**
  * Run fn when a button is pressed. iPhones send no click for a second finger
@@ -602,7 +450,8 @@ onPress($('wbtn'),()=>{if(!busy()){advance(6);toast('You wait a minute.')}});
 onPress($('tabb'),()=>{if(!busy())openTab()});onPress($('mapb'),()=>{if(!busy())openMap()});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m&&m.id==='map')m.classList.remove('on')}));
-$('again').onclick=()=>{S=fresh(S);snapR();$('rep').classList.remove('on');hud();toast('A new day at Westbrook Middle.')};
+onPress($('goal'),()=>{if(!busy())openTab('forge')});
+$('again').onclick=()=>{$('rep').classList.remove('on');repNext()};
 addEventListener('resize',()=>{resize()});
 addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -610,117 +459,92 @@ addEventListener('contextmenu',e=>e.preventDefault());
 // Every machine calls the player's function through here, right or wrong.
 const call=(id,inputs)=>run(machineById(id),S.ws[id].prog,inputs);
 const panel=createPanel({
- knowsTypes:()=>!!S.ideas.types,has:k=>S.keys.includes(k),
+ knowsTypes:()=>!!S.ideas.compare,has:k=>S.keys.includes(k),
  explain(id){
-  const m=machineById(id),i=m.ideas.find(i=>S.ideas[i]!=='seen')||m.ideas[m.ideas.length-1],c=ideaById(i).cls;
-  if(c&&!S.ideas[i]&&!LESSONS[c].keys.every(k=>S.keys.includes(k)))return tablet.open('ideas');
+  const m=machineById(id),i=m.ideas.find(i=>S.ideas[i]!=='seen'&&S.ideas[i])||[...m.ideas].reverse().find(i=>S.ideas[i]);
+  if(!i)return tablet.open('ideas');
   tablet.explain(i,()=>panel.redraw());
  },
  sheet:id=>({...machineById(id),tools:machineById(id).tools.filter(k=>S.keys.includes(k))}),
  workspace:id=>S.ws[id],
- lockNote,changed:save,
- onPass(id){
-  if(S.fixed[id])return;
-  S.fixed[id]=1;S.flags.news=id;
-  const m=machineById(id);
-  if(S.ws[id].shown)panel.toast('Fixed! No bounty when you use Show me, though.');
-  else{S.coins+=m.bounty;panel.toast('Fixed! Prof. Erdős pays you '+m.bounty+'¢.')}
- },
- onClose(){
-  hud();$('fbike').hidden=true;
-  const id=S.flags.news;
-  if(!id)return;
-  delete S.flags.news;
-  if(id==='change'&&!S.ideas.types)return say('Prof. Erdős',machineById(id).fixed+' Did you see the little ● next to every number? That was no decoration. Let me show you.',[{t:'Show me',f:()=>tablet.explain('types',()=>say('Prof. Erdős',erdosLine()))},{t:'Later',alt:1}]);
-  say('Prof. Erdős',machineById(id).fixed+' '+erdosLine());
- },
+ lockNote:game.lockNote,changed:save,
+ onPass(id){const t=game.passed(id);if(t)panel.toast(t)},
+ onClose(){$('fbike').hidden=true;sheet.hide();game.closed()},
 });
+const sheet=createWorksheet($('fwork'));
 const arcade=createArcade({
  rule:(...inputs)=>call('bikes',inputs).value,
  onCaught(){S.caught++;hud()},
+ visitors:()=>!S.story.over, // once it's a club, nobody has to hide it
 });
 
 const tablet=createTablet({
- state:()=>S,schedule:scheduleHTML,notes:notesHTML,clock:()=>fmt(S.t),openMap,openCode,playBikes:()=>arcade.open(),
+ state:()=>S,schedule:scheduleHTML,form:formHTML,clock:()=>fmt(S.t),goal:()=>game.goal(),jobOpen:id=>jobOpen(S,id),openMap,openCode:game.openJob,playBikes:()=>arcade.open(),
  changed:()=>save(),closed(){hud();panel.redraw()},
- bountyNote(m){const g=[...new Set(missing(m).map(teacherOf))].map(c=>SCHED.find(p=>p.id===c).name);return g.length?'Take '+g.join(' and ')+' first':'Ready to fix'},
 });
 
-function placeOf(id){return id==='change'?{x:20,y:17}:id==='bikes'?{x:39,y:4}:id==='mop'?{x:S.mop.x,y:MOP_Y}:{x:S.drone.x,y:S.drone.y}}
+/** Where the goal's ! goes, in squares. Null when it's something on the tablet. */
+function goalSpot(g){
+ const a=g.at;
+ if(a.n)return R[a.n]||null;
+ if(a.m)return a.m==='mop'?R.mop:a.m==='drone'?R.drone:placeOf(a.m);
+ if(a.bus)return{x:7,y:25};
+ if(a.z){const z=ZONES.find(z=>z.k===a.z);return{x:(z.a[0]+z.a[2])/2,y:3}}
+ return null;
+}
+function placeOf(id){return id==='change'?{x:20,y:17}:id==='bikes'?{x:39,y:4}:id==='mop'?{x:S.mop.x,y:MOP_Y}:id==='drone'?{x:S.drone.x,y:S.drone.y}:{x:S.p.x,y:S.p.y}}
 function nearMachine(){
- for(const m of MACHINES){
+ for(const m of PLACED){
   if(m.id==='drone'&&S.fixed.drone)continue; // it's always near you then
   const q=placeOf(m.id),r=m.id==='mop'||m.id==='drone'?2:1;
   if(Math.max(Math.abs(q.x-S.p.x),Math.abs(q.y-S.p.y))<=r)return m.id;
  }
  return null;
 }
-const missing=m=>m.needs.filter(k=>!S.keys.includes(k));
-function lockNote(id){
- const gone=[...new Set(missing(machineById(id)).map(teacherOf))];
- return gone.map(c=>{
-  const P=SCHED.find(p=>p.id===c),L=LESSONS[c],plural=L.keys.length>1;
-  return 'You don’t have '+L.label+' yet. '+(S.st[c]==='absent'?'You missed '+P.name+', but Dex in the library sells notes.':P.who+' teaches '+(plural?'them':'it')+' in '+P.name+' at '+fmtS(P.s)+'.');
- }).join(' ');
-}
-function erdosLine(){
- const m=MACHINES.find(m=>!S.fixed[m.id]);
- if(!m)return'No more bounties today, little epsilon. Go and play. Then ask yourself why it works.';
- const where={change:'The juice machine right here in the front hall gives no change.',mop:'The mop bot in the main hall gets to square 39 and has no idea what comes next.',drone:'The drone in the gym can’t find its ball.',bikes:'The old computer in the library has a game with no way to lose.'}[m.id];
- const gone=[...new Set(missing(m).map(teacherOf))].map(c=>SCHED.find(p=>p.id===c).name);
- return(m.id==='change'?'Ah, an epsilon! Small, but greater than zero. ':'')+where+' A bounty of '+m.bounty+'¢ to whoever fixes it.'+(gone.length?' You’ll want '+gone.join(' and ')+' class first.':'');
-}
 function useMachine(id){
- const m=machineById(id);S.met[id]=1;
- const code={t:'Open its code',f:()=>openCode(id)},leave={t:'Leave it',alt:1};
- if(id==='change')return say(m.name,S.fixed.change?'Juice is 65¢. It makes the clock feel slower.':m.blurb,[...(S.fixed.change?[{t:'Buy a juice',f:buyJuice}]:[]),code,leave]);
- if(id==='bikes')return say(m.name,S.fixed.bikes?'Two bikes, one screen. Don’t hit anything.':m.blurb,[...(S.fixed.bikes?[{t:'Play',f:arcade.open},code]:[code,{t:'Play it broken',alt:1,f:arcade.open}]),leave]);
+ const m=machineById(id);
+ if(id!=='bikes'&&id!=='change')S.met[id]=1;
+ const code={t:'Open its code',f:()=>game.openJob(id)},leave={t:'Leave it',alt:1};
+ if(id==='change'&&!S.story.milo)return say(m.name,m.blurb,[{t:'Ask Milo about it',f:()=>game.talk('milo')},leave]);
+ if(id==='change')return say(m.name,S.fixed.change?'JUICE 65¢. Under “LIES”, someone has written “not any more”.':m.blurb,[...(S.fixed.change?[{t:'Buy a juice',f:buyJuice}]:[]),code,leave]);
+ if(id==='bikes'){
+  if(!S.story.dex)return say(m.name,m.blurb,[{t:'Ask Dex about it',f:()=>game.talk('dex')},{t:'Play it anyway',alt:1,f:()=>arcade.open()}]);
+  return say(m.name,S.fixed.bikes?m.fixed:m.blurb,[...(S.fixed.bikes?[{t:'Play',f:()=>arcade.open()},code]:[code,{t:'Play it broken',alt:1,f:()=>arcade.open()}]),leave]);
+ }
  say(m.name,S.fixed[id]?m.fixed:m.blurb,[code,leave]);
 }
 function buyJuice(){
- if(S.coins<100)return toast('You need a dollar to put in.','bad');
+ if(S.coins<100)return toast('Juice is 65¢, and it only takes dollars. You need one.','bad');
  const r=call('change',[100,65]);
  if(typeof r.value!=='number'){toast('It keeps your dollar. Its code isn’t finished.','bad');S.coins-=100;return hud()}
  S.coins+=r.value-100;S.juice=90;
  toast('You put in 100¢ and change '+S_(r.value)+' comes back.'+(r.value===35?'':' That’s not right!'),r.value===35?'good':'bad');hud();
 }
 const S_=n=>n+'¢';
-function lesson(P,done,who){
- const L=LESSONS[P.id],name=who||P.who;
- const ask=()=>say(name,L.ask,L.options.map((t,i)=>({t,f:()=>{
-  if(i!==L.right)return say(name,'Not quite. '+L.why,[{t:'Try again',f:ask}]);
-  L.keys.forEach(k=>{if(!S.keys.includes(k))S.keys.push(k)});
-  S.ideas[ideaOfClass(P.id).id]='seen';
-  toast('New Math Forge keys: '+L.label,'good');hud();
-  say(name,'Right! '+L.why,[{t:'Next',f:done}]);
- }})));
- ask();
-}
 
 // What the machines are doing in front of you while their code is open.
 let demo={t:0},botAt=0;
-// Nobody meets code cold: a machine's first ideas come up on the tablet before
-// its program does. They can be skipped, and only come up once.
-function openCode(id){
- const first=machineById(id).ideas.find(i=>!S.ideas[i]&&!ideaById(i).cls);
- if(first){joyEnd();held=-1;return tablet.explain(first,()=>openCode(id))}
- joyEnd();held=-1;S.met[id]=1;demo={t:0};
+function showCode(id){
+ const m=machineById(id);
+ joyEnd();held=-1;demo={t:0};
  if(id==='mop'&&S.mop.x>36)S.mop.x=33;
  if(id==='drone'){S.drone.x=28;S.drone.y=16}
  $('fbike').hidden=id!=='bikes';
+ if(m.hw)sheet.show(m);else sheet.hide();
  caption('');panel.open(id);
 }
 function caption(t,cls){const el=$('fsay');el.textContent=t;el.className=cls||''}
 const why=r=>r.hole?'Waiting for a finished program.':r.error?'It stopped: '+r.error+'.':null;
 
 function tickMachines(now){
- const id=panel.id(),gap=id==='bikes'?150:id?560:300;
+ const id=panel.id(),gap=id==='bikes'?150:id&&machineById(id).hw?900:id?560:300;
  if(now-botAt<gap)return;
  botAt=now;demo.t++;
  if(!dlgOpen&&!fading&&(!id||id==='mop'))tickMop(id);
  if(id==='change')tickJuice();
  else if(id==='drone')tickDrone();
  else if(id==='bikes')tickBikes();
+ else if(id&&machineById(id).hw)tickSheet(id);
  else if(!id&&S.fixed.drone){followMe();followMe()}
 }
 function tickMop(open){
@@ -742,7 +566,12 @@ function tickJuice(){
  if(k===2&&demo.in){const r=call('change',demo.in),ok=machineById('change').answer(...demo.in);
   caption(why(r)?(r.hole?'Nothing comes back. “Hey, my change!”':why(r)):r.value===ok?r.value+'¢ comes back. “Thanks!”':r.value>ok?r.value+'¢ comes back. “Whoa, free money!”':r.value+'¢ comes back. “Hey, you owe me '+(ok-r.value)+'¢!”',r.value===ok?'good':'bad')}
 }
-const inMap=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+/** A pencil works down the page, one problem at a time, using whatever the rule says now. */
+function tickSheet(id){
+ const m=machineById(id),i=(demo.t-1)%sheet.rows().length,inputs=sheet.rows()[i],r=call(id,inputs),ok=r.value===m.answer(...inputs);
+ panel.live(inputs);sheet.mark(i,x=>call(id,x));
+ caption(r.hole?'The page is waiting for a rule.':r.error?'It stopped: '+r.error+'.':'Number '+(i+1)+': '+r.value+(ok?'':'. That’s not right.'),r.hole?'':ok?'good':'bad');
+}
 function tickDrone(){
  const d=S.drone,across=demo.t%2===1,me=across?d.x:d.y,goal=across?d.gx:d.gy;
  if(d.x===d.gx&&d.y===d.gy){
@@ -808,6 +637,15 @@ function prompt(c,t,x,y){
  c.fillStyle='#1d1a26';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+1);
 }
 function bang(c,x,y,r,on){c.fillStyle=on?'#f2c230':'#b9b4c9';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke();c.fillStyle='#1d1a26';c.font='700 '+Math.round(r*1.6)+'px "Pixelify Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('!',x,y+1)}
+/** When the goal is off the screen, an arrow at the edge says which way. */
+function pointer(c,x,y,s){
+ const V=viewRect(),p=26;
+ if(x>V.x&&x<V.x+V.w&&y>V.y&&y<V.y+V.h)return;
+ const px=(R.p.x+.5)*s-view.cx,py=(R.p.y+.5)*s-view.cy,a=Math.atan2(y-py,x-px);
+ const ex=Math.max(V.x+p,Math.min(V.x+V.w-p,x)),ey=Math.max(V.y+p,Math.min(V.y+V.h-p,y));
+ c.save();c.translate(ex,ey);c.rotate(a);c.fillStyle='#f2c230';c.strokeStyle='#000';c.lineWidth=2.5;c.lineJoin='round';
+ c.beginPath();c.moveTo(16,0);c.lineTo(-9,-13);c.lineTo(-3,0);c.lineTo(-9,13);c.closePath();c.fill();c.stroke();c.restore();
+}
 function drawAir(s,cx,cy,now){
  const c=ctx,x=(R.drone.x+.5)*s-cx,gy=(R.drone.y+.5)*s-cy,y=gy-s*.75+Math.sin(now/260)*s*.05;
  c.fillStyle='rgba(0,0,0,.2)';ell(c,x,gy+s*.2,s*.26,s*.1);
@@ -816,10 +654,9 @@ function drawAir(s,cx,cy,now){
  c.lineWidth=1.5;c.fillStyle='#7048e8';rr(c,x-s*.18,y-s*.16,s*.36,s*.26,s*.08);c.fill();c.stroke();
  c.fillStyle='#fff';c.beginPath();c.arc(x,y-s*.03,s*.08,0,7);c.fill();c.fillStyle='#111';c.beginPath();c.arc(x,y-s*.03,s*.04,0,7);c.fill();
  if(panel.id())return;
- for(const m of MACHINES){
-  const q=m.id==='mop'?R.mop:m.id==='drone'?R.drone:placeOf(m.id),mx=(q.x+.5)*s-cx,my=(q.y+.5)*s-cy-s*(m.id==='drone'?1.35:.85);
-  if(!S.fixed[m.id]&&!(m.id==='mop'&&S.mop.say))bang(c,mx,my+Math.sin(now/200)*3,s*.24,!missing(m).length);
- }
+ const goal=busy()?null:game.goal(),gq=goal&&goalSpot(goal);
+ if(gq)bang(c,(gq.x+.5)*s-cx,(gq.y+.5)*s-cy-s*(goal.at.m==='drone'?1.35:.95)+Math.sin(now/200)*3,s*.24,true);
+ if(gq)pointer(c,(gq.x+.5)*s-cx,(gq.y+.5)*s-cy,s);
  label=null;
  const g=busy()?null:target(),lab=g?g.n?'talk':'look':'use';
  if(g){
@@ -830,26 +667,24 @@ function drawAir(s,cx,cy,now){
 }
 
 /* ---------- saving ---------- */
-const STORE='westbrook-forge-v1';let saveT=0;
+const STORE='westbrook-story-v1';let saveT=0;
 function save(){if(!saveT)saveT=setTimeout(()=>{saveT=0;try{localStorage.setItem(STORE,JSON.stringify(S))}catch(_){}},800)}
-const valid=d=>d&&typeof d.t==='number'&&d.p&&Array.isArray(d.npc)&&Array.isArray(d.keys)&&d.mop&&d.drone&&MACHINES.every(m=>d.ws&&d.ws[m.id]&&d.ws[m.id].prog);
 function stored(){try{return JSON.parse(localStorage.getItem(STORE))}catch(_){return null}}
 
 /* ---------- boot ---------- */
 window.claude?.hot?.snapshot?.(()=>S);
 function start(d){
- d=valid(d)?d:stored();if(valid(d))S=d;
- if(!S.ideas){S.ideas={};for(const c in LESSONS)if(LESSONS[c].keys.every(k=>S.keys.includes(k)))S.ideas[ideaOfClass(c).id]='new'} // saves from before the tablet
- for(const n of S.npc)if(SOLID.has(M[n.y][n.x])&&DEF[n.id].role!=='lunch'){n.x=DEF[n.id].x;n.y=DEF[n.id].y}
+ game.load(validState(d)?d:stored());
+ for(const n of S.npc)if(SOLID.has(M[n.y][n.x])&&n.id!=='dot'){n.x=DEF[n.id].x;n.y=DEF[n.id].y}
  snapR();resize();hud();
  if(!KEYBOARD)$('hint').textContent='Drag to walk. Tap someone nearby to talk.';
  if(KEYBOARD){$('hint').textContent='Arrow keys or WASD to walk. Space to talk, or click someone.';$('abtn').firstChild.textContent='Space';$('abtn').classList.add('kb')}
  if(S.moves>=8)$('hint').style.display='none';
  if(document.fonts&&document.fonts.load)document.fonts.load('700 20px "Pixelify Sans"').then(()=>{build()}).catch(()=>{});
  requestAnimationFrame(t=>{last=t;frame(t)});
- if(S.turn===0)setTimeout(()=>say('Milo','Hey! New school tablets today. They all have Math Forge 3000 on them, and get this: everything at this school with a plug runs on it. There\'s an odd old man in the front hall paying people to fix stuff. First bell is at 8:00, and Math is the top-left room.',[{t:'Let\'s go'}]),400);
+ if(!S.moves)fade(DAYS[S.day].name,DAYS[S.day].small);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 // For poking at it from the console.
-window.westbrook={tablet,map:()=>({M,SOLID:[...SOLID],NPCS}),screen:(x,y)=>[(x+.5)*ts-view.cx,(y+.5)*ts-view.cy],state:()=>S,open:openCode,arcade,passes,reset(){S=fresh();snapR();hud()}};
+window.westbrook={tablet,game,screen:(x,y)=>[(x+.5)*ts-view.cx,(y+.5)*ts-view.cy],state:()=>S,open:game.openJob,arcade,passes,reset(){game.reset();snapR();hud()}};

@@ -1,15 +1,24 @@
-# Math Forge at Westbrook
+# Homework Cheater Tycoon
 
-The top-down school map and the Math Forge 3000 editor in one game. Machines
-around the school call functions you write, and keep running on your code while
-you edit it.
+Four days at Westbrook High. A truck is coming on Friday for the oldest computer
+in the school, and the only way to keep it is a club: fifteen dollars, five names
+and one working project. The money comes from doing other people's homework, by
+writing one rule that does the whole page.
 
-- `js/machines.js`: the machines (signature, checks, answer, generator) and what each class teaches
-- `js/game.js`: the school map prototype, plus machines, lessons and bounties
+It's a top-down school map joined to the Math Forge 3000 editor. The school's
+machines, and the homework, run on the player's own functions while they're
+being edited.
+
+- `js/story.js`: everything anybody says, what happens on which day, and the goals, in order
+- `js/engine.js`: the rules of the week (clock, classes, jobs, money), with nothing on screen
+- `js/machines.js`: every program the player writes, and what each class teaches
+- `js/ideas.js`: the lessons on the tablet
+- `js/world.js`: the map and who stands where
+- `js/game.js`: walking, drawing, and showing the engine on screen
+- `js/worksheet.js`: the homework page that fills itself in
 - `js/panel.js`: the editor panel, with its window onto the map
 - `js/palette.js`: the tools under the program, and what typing a key does
 - `js/tablet.js`: the tablet. A program on its home screen is one entry in `APPS`
-- `js/ideas.js`: the ideas characters explain. Each is a few pages with something to try
 - `js/bikes.js`, `js/arcade.js`: Light Bikes, its homework disguise and the boss key
 - `forge/`: the code editor the game uses. It began as a copy of `editor/src`
 - `test/`: the game's tests
@@ -27,7 +36,39 @@ No build step and no dependencies. Needs Node 20+.
 ```sh
 npm start        # the game: http://localhost:3000/  the editor: http://localhost:3000/editor/
 npm test         # the game's tests and the editor's
+npm run play     # plays the whole story without a browser, in under a second
 ```
+
+## Check the story without playing it
+
+`npm run play` sends six simulated players through the whole story: one who sells
+every answer, one who explains them, one who refuses homework, one who skips
+class, one who presses Show me, and one who presses buttons at random. They use
+the real rules, the real map and the editor's real menus. It prints the reading,
+walking and rough minutes for each day, and flags dead ends, broken lines, walls
+of text, and lessons that come before anybody needs them.
+
+`npm run play -- teacher` prints that player's full transcript, which is the
+quickest way to read a change to `story.js`. `npm test` runs all of it too.
+
+It can't tell you whether a joke lands, whether a puzzle feels hard, or whether
+something looks wrong on a phone. The minutes are a guess that leaves out thinking.
+
+## What each part of the story teaches
+
+| Day | Somebody wants | The player writes | New idea |
+| --- | --- | --- | --- |
+| Tue | Milo's 35 cents back | `change` | names for numbers you don't know yet |
+| Tue | Brock's page 112, twenty egg problems | `left` | `mod`, and one rule for a whole page |
+| Tue | The mop bot off square 39 | `nextX` | the same `mod`, going round in a loop |
+| Wed | Theo's lab sheet | `state` | true and false, types, `choose` |
+| Wed | Sam off fetching duty | `follow` | choosing between numbers, and doing nothing |
+| Thu | Ms. Ortiz: a machine that marks but doesn't tell | `right` | checking an answer instead of giving it |
+| Thu | Ana's town charter | `canVote` | `or` and `and`, and why order matters |
+| Fri | Dex: a game somebody can lose | `crashed` | all of it, on a grid of numbers |
+
+When adding to it: somebody wants something before any code shows up, and the
+class comes after the job it helps with.
 
 ## Publish it
 

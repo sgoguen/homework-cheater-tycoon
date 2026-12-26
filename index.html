@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Math Forge at Westbrook</title>
-<meta name="claude:search" content="A top-down school game blended with a code editor. Walk a pixel-style middle school with a joystick or arrow keys, go to classes to earn new code blocks, and fix broken machines by opening their functions in Math Forge 3000. The machine keeps running on your code while you edit: a juice machine, a mop bot, a drone and a Tron-style light bikes game with a boss key.">
+<title>Homework Cheater Tycoon</title>
+<meta name="description" content="Four days to save the oldest computer in school. Walk around, do other people’s homework by writing one rule for all of it, and find out who erased the end of the game. No typing needed.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="school.css">
@@ -19,6 +19,7 @@
     <div id="info"><div id="next">Next: Math at 8:00</div><div id="loc">Bus stop</div></div>
     <button class="hb" id="mapb" type="button">Map</button>
     <button class="hb" id="tabb" type="button">Tablet</button>
+    <button id="goal" type="button"><i>!</i><span id="goalt"></span></button>
   </div>
   <div id="toasts" aria-live="polite"></div>
   <div id="hint">Drag anywhere to walk. Press A to talk or use.</div>
@@ -37,7 +38,7 @@
     <button id="fwhy" type="button">Explain</button>
     <button id="showme" type="button">Show me</button>
   </header>
-  <div id="fview"><canvas id="fbike" hidden></canvas><div id="fsay" aria-live="off"></div></div>
+  <div id="fview"><canvas id="fbike" hidden></canvas><div id="fwork" hidden></div><div id="fsay" aria-live="off"></div></div>
   <div class="checks" id="checks"></div>
   <main class="left">
     <div class="sheet" id="sheet"></div>
@@ -66,8 +67,8 @@
 </section>
 
 <div class="modal" id="tab" role="dialog" aria-label="School tablet"><div class="bezel"><div id="tabtop"><span id="tabname"></span><span id="tabtime"></span></div><div class="screen" id="tabs"></div><div class="bz" id="tabnav"></div></div></div>
-<div class="modal" id="map"><div class="mapp"><h2>Westbrook Middle School</h2><canvas id="mapc"></canvas><div class="bz"><span>Your next class is outlined. A ! is something broken.</span><button type="button" data-close>Close</button></div></div></div>
-<div class="modal" id="rep"><div class="bezel"><div class="screen" id="reps"></div><div class="bz"><span>End of day</span><button type="button" id="again">Next day</button></div></div></div>
+<div class="modal" id="map"><div class="mapp"><h2>Westbrook High</h2><canvas id="mapc"></canvas><div class="bz"><span>The ! is what to do next.</span><button type="button" data-close>Close</button></div></div></div>
+<div class="modal" id="rep"><div class="bezel"><div class="screen" id="reps"></div><div class="bz"><span id="repn"></span><button type="button" id="again">Next day</button></div></div></div>
 <div id="fade"><b id="fb"></b><span id="fs"></span></div>
 <script type="module" src="js/game.js"></script>
 </body>

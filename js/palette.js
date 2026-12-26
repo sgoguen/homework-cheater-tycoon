@@ -37,6 +37,7 @@ export function renderPalette({ sheet, menu: m, nums, done, nameable }) {
     if (m.inputs.length) h += `<div class="pg">${label('Inputs')}${m.inputs.map((x) => valueChip(x)).join('')}</div>`;
     if (m.compare.length) h += `<div class="pg">${label('Compare')}${m.compare.map((x) => valueChip(x, true)).join('')}</div>`;
     if (m.numbers) h += `<div class="pg">${label('Numbers')}${nums.map((v) => button('', 'num', v, '', 'The number ' + v, v, ' data-help="num::"')).join('')}${button('ui', 'pad', '', '', 'Just start typing digits', 'Other…', ' data-help="num::"')}</div>`;
+    if (m.words) h += `<div class="pg">${label('Words')}${m.words.map((v) => button('var t-Text c-Text', 'str', v, v, v, `"${esc(v)}"`, ' data-help="str::"')).join('')}</div>`;
     if (m.bools) h += `<div class="pg">${label('Bool')}${['true', 'false'].map((v) => button('var t-Bool c-Bool', 'bool', v, v, v, v, ' data-help="bool::"')).join('')}</div>`;
     if (m.canName && !sheet.simple) h += `<div class="pg">${button('soft', 'newname', '', '', 'Work something out on its own line first', '+ let', ' data-help="newname::"')}</div>`;
   } else {

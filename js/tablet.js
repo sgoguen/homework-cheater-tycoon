@@ -2,7 +2,7 @@
 // APPS with a name, an icon and a screen(); the screen's buttons use data-go
 // for the tablet's own moves and data-m for "open this machine's code".
 import { IDEAS, ideaById } from './ideas.js';
-import { MACHINES, machineById } from './machines.js';
+import { MACHINES } from './machines.js';
 import { esc } from '../forge/ui/icons.js';
 
 const $ = (s) => document.querySelector(s);
@@ -11,25 +11,23 @@ const ICONS = {
   sched: svg('<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 13h24M10 3v6M22 3v6M10 19h4M18 19h4M10 24h4"/>'),
   forge: svg('<rect x="4" y="8" width="24" height="19" rx="6"/><circle cx="12" cy="17" r="2.4" fill="currentColor"/><circle cx="20" cy="17" r="2.4" fill="currentColor"/><path d="M16 8V3"/>'),
   ideas: svg('<path d="M11 22c-3-2-5-5-5-9a10 10 0 0 1 20 0c0 4-2 7-5 9v3H11zM12 29h8M13 14l3 3 3-3"/>'),
-  notes: svg('<path d="M7 3h13l5 5v21H7zM20 3v5h5M11 14h10M11 19h10M11 24h6"/>'),
+  form: svg('<path d="M7 3h13l5 5v21H7zM20 3v5h5M11 14l2 2 3-4M19 14h3M11 21l2 2 3-4M19 21h3"/>'),
   map: svg('<path d="M4 8l8-4 8 4 8-4v20l-8 4-8-4-8 4zM12 4v20M20 8v20"/>'),
-  bounty: svg('<circle cx="16" cy="16" r="12"/><path d="M20 11.500c-1-1.500-7-2-7 1.500s7 2 7 5.500-6.500 3-8 1M16 7v18"/>'),
   graph: svg('<path d="M5 4v23h23M5 21h6v-7h7V8h8"/>'),
 };
 
-/** host: state(), schedule(), notes(), clock(), openMap(), openCode(id), playBikes(), bountyNote(m), changed(), closed() */
+/** host: state(), schedule(), form(), goal(), jobOpen(id), clock(), openMap(), openCode(id), playBikes(), changed(), closed() */
 export function createTablet(host) {
   const root = $('#tab'), screen = $('#tabs');
   let on = false, app = 'home', idea = null, page = 0, whenDone = null;
 
-  const learned = () => host.state().ideas;
+  const learned = () => host.state().ideas, open_ = () => MACHINES.filter((m) => host.jobOpen(m.id));
   const APPS = [
-    { id: 'sched', name: 'Schedule', screen: host.schedule },
-    { id: 'forge', name: 'Math Forge', screen: forgeScreen, badge: () => MACHINES.filter((m) => host.state().met[m.id] && !host.state().fixed[m.id]).length },
-    { id: 'ideas', name: 'Ideas', screen: ideasScreen, badge: () => Object.values(learned()).filter((v) => v === 'new').length },
-    { id: 'notes', name: 'Notes', screen: host.notes },
-    { id: 'bounty', name: 'Bounties', screen: bountyScreen },
+    { id: 'forge', name: 'Math Forge', screen: forgeScreen, badge: () => open_().filter((m) => !host.state().fixed[m.id]).length },
+    { id: 'form', name: 'Club form', screen: host.form, show: () => host.state().story.dex },
     { id: 'map', name: 'Map', run: () => { close(); host.openMap(); } },
+    { id: 'sched', name: 'Schedule', screen: host.schedule },
+    { id: 'ideas', name: 'Ideas', screen: ideasScreen, show: () => Object.keys(learned()).length },
     { id: 'graph', name: 'Graph Paper', run: () => { close(); host.playBikes(); }, show: () => host.state().fixed.bikes },
   ];
 
@@ -40,19 +38,15 @@ export function createTablet(host) {
     }).join('')}</div>`;
   }
   function forgeScreen() {
-    const s = host.state(), known = MACHINES.filter((m) => s.met[m.id]);
-    return (known.map((m) => `<div class="prog"><span><b>${m.name}</b><br><span class="sm">${m.fn} · ${s.fixed[m.id] ? 'fixed' : 'broken'}</span></span><button type="button" data-m="${m.id}">Open code</button></div>`).join('') ||
-      '<p>Walk up to something broken and its code shows up here.</p>') + `<h4>Your keys</h4><p>${s.keys.map(esc).join(' &nbsp;')}</p>`;
+    const s = host.state(), g = host.goal();
+    const job = (m) => `<div class="prog${s.fixed[m.id] ? ' dim' : ''}"><span><b>${m.name}</b><br><span class="sm">for ${m.from} · ${s.fixed[m.id] ? 'works' : 'not finished'}</span></span><button type="button" data-m="${m.id}">Open</button></div>`;
+    const todo = open_().filter((m) => !s.fixed[m.id]), old = open_().filter((m) => s.fixed[m.id]);
+    return `<div class="now"><b>${esc(g.text)}</b><br>${esc(g.why)}</div>` + todo.map(job).join('') +
+      (old.length ? '<h4>Finished</h4>' + old.map(job).join('') : '') + (s.keys.length > 2 ? `<h4>Your keys</h4><p>${s.keys.map(esc).join(' &nbsp;')}</p>` : '');
   }
   function ideasScreen() {
-    return IDEAS.map((i) => learned()[i.id]
-      ? `<div class="prog"><span><b>${i.title}</b><br><span class="sm">from ${i.who}${learned()[i.id] === 'new' ? ' · new' : ''}</span></span><button type="button" data-go="idea" data-v="${i.id}">Open</button></div>`
-      : `<div class="prog dim"><span><b>${i.title}</b><br><span class="sm">Ask ${i.who}</span></span></div>`).join('');
-  }
-  function bountyScreen() {
-    const s = host.state();
-    return `<p>In your pocket: ${s.coins}¢</p>` + MACHINES.map((m) => `<div class="prog${s.fixed[m.id] ? ' dim' : ''}"><span><b>${m.name}</b><br><span class="sm">${s.fixed[m.id] ? 'Done' : host.bountyNote(m)}</span></span><b>${m.bounty}¢</b></div>`).join('') +
-      '<p class="sm">Posted by Prof. Erdős. Show me spoils the bounty.</p>';
+    return IDEAS.filter((i) => learned()[i.id]).map((i) =>
+      `<div class="prog"><span><b>${i.title}</b><br><span class="sm">from ${i.who}</span></span><button type="button" data-go="idea" data-v="${i.id}">Open</button></div>`).join('');
   }
 
   function render() {
@@ -118,5 +112,5 @@ export function createTablet(host) {
     else if (idea && e.key === 'ArrowRight' && page < ideaById(idea).pages.length - 1) go('next');
     else if (idea && e.key === 'ArrowLeft') go('prev');
   }, true);
-  return { open, explain, close, isOpen: () => on, machineIdeas: (id) => machineById(id).ideas };
+  return { open, explain, close, isOpen: () => on };
 }

@@ -2,11 +2,12 @@
   "name": "math-forge-3000",
   "version": "0.1.0",
   "private": true,
-  "description": "A fluent, left-to-right code editor where kids build typed programs by picking from menus, checked against hand-picked and generated cases.",
+  "description": "A school story where you do other people's homework by writing one rule for all of it.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.js",
-    "test": "node --test"
+    "test": "node --test",
+    "play": "node scripts/play.js"
   },
   "engines": { "node": ">=20" }
 }

@@ -65,6 +65,8 @@ export function createPanel(host) {
     if (G.ex >= exs.length) G.ex = LIVE;
     const inputs = G.ex === LIVE ? liveInputs || exs[0] : exs[G.ex], trace = traceRun(s, w.prog, inputs);
 
+    $('#fclose').textContent = passing ? '‹ Done' : '‹ School';
+    $('#fclose').classList.toggle('done', passing);
     setPlainTypes(!host.knowsTypes());
     $('#fname').textContent = s.name;
     $('#sheet').innerHTML = `<span>${esc(s.prompt)}</span>` + (passing ? `<span class="stamp${pop ? ' pop' : ''}">${STAR}<b>Fixed!</b></span>` : '');
@@ -253,7 +255,7 @@ export function createPanel(host) {
       case 'var': put(ref(v), !!d.stay); break;
       case 'field': doEdit((x) => W.fill(x, field(v, d.f))); break;
       case 'num': put(num(+v)); break;
-      case 'str': doEdit((x) => W.fill(x, str(v))); break;
+      case 'str': put(str(v)); break;
       case 'bool': put(bool(v === 'true')); break;
       case 'done': leave(w); break;
       case 'rec': doEdit((x) => W.fill(x, rec(hole(), hole()))); break;
@@ -358,7 +360,7 @@ export function createPanel(host) {
 
   function open(machine) {
     id = machine; liveInputs = null;
-    G = { ex: LIVE, mode: 'main', pad: '', nums: [1, 0, ...(machine === 'mop' ? [39] : [])], help: false, card: null, naming: null, typed: '' };
+    G = { ex: LIVE, mode: 'main', pad: '', nums: [...(sheet().nums || [1, 0])], help: false, card: null, naming: null, typed: '' };
     wasPassing = passes(sheet(), ws().prog);
     root.hidden = false;
     $('#ftoast').hidden = true;

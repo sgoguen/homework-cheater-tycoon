@@ -222,3 +222,31 @@
 html,body{position:fixed;inset:0;width:100%;touch-action:manipulation}
 button{touch-action:manipulation}
 #abtn,#wbtn{touch-action:none;-webkit-user-select:none;user-select:none}
+/* what to do now, always in view */
+#hud{flex-wrap:wrap;row-gap:6px}
+#goal{flex:1 0 100%;order:9;display:flex;align-items:center;gap:9px;min-height:36px;padding:3px 10px 3px 6px;text-align:left;border-radius:10px;border:2px solid #000;background:#fbf6e9;color:#1d1a26;font:700 16px/1.2 "Baloo 2",system-ui,sans-serif}
+#goal i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #000;background:var(--acc);font:700 17px/20px "Pixelify Sans",system-ui,sans-serif;text-align:center}
+#goal.pop{animation:goal .9s}
+@keyframes goal{0%,60%{background:#ffe27a}100%{background:#fbf6e9}}
+#toasts{top:calc(env(safe-area-inset-top,0px) + 118px)}
+#dlg{max-height:70vh;overflow:auto}
+#dlg p{font-size:18px}
+.now{border:2px solid #1f1f1f;border-radius:10px;background:#f8f5ec;padding:8px 12px;margin-bottom:6px}
+.now b{font-weight:400;font-size:24px}
+#rep .screen{font:600 17px/1.4 "Baloo 2",system-ui,sans-serif}
+#rep h2{font:32px/1.1 "VT323",ui-monospace,monospace}
+#rep .prog{padding:7px 0;border-bottom:1px solid #b9b5a8}
+#rep .prog b{font-weight:700}#rep .sm{font-size:15px}
+/* homework, where the map would be */
+#fwork{position:absolute;inset:0;overflow:auto;background:#fffef8;color:#222;padding:10px 16px 60px}
+#fwork h3{margin:0 0 6px;font:700 19px "Fredoka",system-ui,sans-serif}
+#fwork ol{margin:0;padding:0;list-style:none;counter-reset:q;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:22px}
+#fwork li{counter-increment:q;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid #cfe0ee;padding:3px 4px;font:600 15px/1.3 "Baloo 2",system-ui,sans-serif}
+#fwork li::before{content:counter(q) ".";color:#6b675c;min-width:22px}
+#fwork li span{flex:1}
+#fwork li b{font:22px/1 "Patrick Hand",cursive;min-width:34px;text-align:right;color:#2a4cc4}
+#fwork li.bad b{color:#b3201f}
+#fwork li.at{background:#fff3c4}
+@media (max-width:520px){#goal{font-size:15px}#dlg p{font-size:17px}}
+#dlg h3{font:800 16px "Baloo 2",system-ui,sans-serif}
+#forge #fbar #fclose.done{background:#ffd43b;color:#1f2340}

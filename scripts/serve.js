@@ -20,4 +20,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`Math Forge at Westbrook: http://localhost:${port}/`));
+}).listen(port, () => console.log(`Homework Cheater Tycoon: http://localhost:${port}/`));

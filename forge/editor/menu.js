@@ -32,7 +32,8 @@ export function menuAt(sheet, prog, cur) {
       kind: 'start', info, strict, expected: E,
       inputs: inputsFor(sheet, prog, info, E),
       // A true-or-false slot can also start from a number and compare it.
-      compare: strict && E === 'Bool' && sheet.tools.some((id) => OPS[id] && OPS[id].group === 'cmp')
+      // So can a then or an else that answers with words, if it asks another question first.
+      compare: strict && (E === 'Bool' || (E === 'Text' && info.par.k === 'br')) && sheet.tools.some((id) => OPS[id] && OPS[id].group === 'cmp')
         ? inputsFor(sheet, prog, info, 'Int') : [],
       numbers: !E || E === 'Int',
       words: sheet.words && (!E || E === 'Text') ? sheet.words : null,

@@ -1,17 +1,17 @@
-// The machines at Westbrook Middle. Each one is a Math Forge worksheet (a
-// signature, checks, a reference answer and a generator) whose function also
-// drives something on the map. game.js calls the player's version for real.
-import { chain as C, step as St, choose as Ch, program as P, num as N, ref as V } from '../forge/lang/ast.js';
+// Every program the player writes. Each one is a Math Forge worksheet (a
+// signature, checks, a reference answer and a generator). Some drive something
+// on the map; the ones with `hw` fill in somebody's homework instead, twenty
+// problems at a time. Who asks for them, and why, is in story.js.
+import { chain as C, step as St, choose as Ch, program as P, num as N, ref as V, str as T } from '../forge/lang/ast.js';
 
 const CMP = ['=', '≠', '<', '>', '≤', '≥'];
 const SIDE = 20;
 
 export const MACHINES = [
   {
-    id: 'change', ideas: ['functions'], simple: true, name: 'Juice machine', fn: 'change', bounty: 100, needs: [],
-    prompt: 'You put in 100¢ for a 65¢ juice. What comes back?',
-    blurb: 'It takes your money and forgets to give change. The change function is empty.',
-    fixed: 'The machine gives the right change now.',
+    id: 'change', ideas: ['names'], simple: true, name: 'Juice machine', from: 'Milo', fn: 'change', bounty: 100, needs: [],
+    prompt: 'Milo put in 100¢ for a 65¢ juice. What should come back?',
+    blurb: 'JUICE 65¢. EXACT CHANGE NOT NEEDED. Then, in marker: LIES.',
     params: [['paid', 'Int'], ['price', 'Int']], ret: 'Int', tools: ['+', '−'],
     tests: [[[100, 65], 35], [[200, 125], 75], [[50, 50], 0]],
     answer: (paid, price) => paid - price,
@@ -19,10 +19,20 @@ export const MACHINES = [
     solution: () => P(C(V('paid'), St('−', V('price')))),
   },
   {
-    id: 'mop', ideas: ['types', 'mod'], name: 'Mop bot', fn: 'nextX', bounty: 200, needs: ['mod'],
-    prompt: 'The hall is squares 1 to 39. After 39, go in the hatch and come out at 1.',
-    blurb: 'It mops one square to the right, over and over, until it hits the end of the hall. Then it just bonks.',
-    fixed: 'The mop bot laps the whole hall. Priya won’t walk on a wet floor.',
+    id: 'eggs', hw: 'Page 112', ideas: ['mod'], simple: true, name: 'Page 112', from: 'Brock', fn: 'left', needs: ['mod'], nums: [12, 1],
+    prompt: 'Fill as many cartons as you can. How many eggs are left over?',
+    params: [['eggs', 'Int'], ['size', 'Int']], ret: 'Int', tools: ['+', '−', '×', '÷', 'mod'],
+    tests: [[[29, 12], 5], [[36, 12], 0], [[7, 12], 7], [[50, 6], 2]],
+    row: ([eggs, size]) => `${eggs} eggs, ${size} to a carton`,
+    answer: (eggs, size) => eggs % size,
+    gen: (r) => [r.int(5, 99), r.pick([6, 10, 12, 18])],
+    solution: () => P(C(V('eggs'), St('mod', V('size')))),
+  },
+  {
+    id: 'mop', ideas: ['mod'], simple: true, name: 'Mop bot', from: 'Prof. Erdős', fn: 'nextX', bounty: 200, needs: ['mod'], nums: [39, 1, 0],
+    prompt: 'The hall is squares 1 to 39, with a hatch at each end. After 39 comes 1.',
+    blurb: 'It mops square 39, then tries for square 40. There is no square 40. That’s a wall.',
+    fixed: 'It goes in the hatch at one end and comes out at the other.',
     params: [['x', 'Int']], ret: 'Int', tools: ['+', '−', '×', '÷', 'mod'],
     tests: [[[1], 2], [[20], 21], [[38], 39], [[39], 1]],
     answer: (x) => (x % 39) + 1,
@@ -32,10 +42,23 @@ export const MACHINES = [
     solution: () => P(C(V('x'), St('mod', N(39)), St('+', N(1)))),
   },
   {
-    id: 'drone', ideas: ['types', 'compare', 'choose'], name: 'Gym drone', fn: 'follow', bounty: 300, needs: ['<', 'choose'],
-    prompt: 'Move one square closer to the goal. If you’re there, stay put.',
-    blurb: 'It should chase the ball, one square at a time. It uses the same function twice: once for across, once for down.',
-    fixed: 'The drone can chase anything now, so it’s chasing you.',
+    id: 'lab', hw: 'Ice, water, steam', ideas: ['compare', 'choose'], name: 'Lab sheet', from: 'Theo', fn: 'state', needs: ['≤', 'choose'], nums: [0, 100],
+    prompt: '0 or colder is ice. 100 or hotter is steam. Anything between is water.',
+    note: 'This one answers with Text, which is just words in quotes.',
+    params: [['temp', 'Int']], ret: 'Text', tools: [...CMP, 'choose'], words: ['ice', 'water', 'steam'],
+    tests: [[[-5], 'ice'], [[20], 'water'], [[130], 'steam'], [[0], 'ice'], [[100], 'steam']],
+    row: ([temp]) => `${temp}°`,
+    answer: (t) => (t <= 0 ? 'ice' : t >= 100 ? 'steam' : 'water'),
+    gen: (r) => [r.pick([r.int(-30, 0), r.int(1, 99), r.int(100, 140), r.int(-2, 2), r.int(98, 102)])],
+    solution: () => P(C(V('temp'), St('≤', N(0)), Ch('Text', C(T('ice')),
+      C(V('temp'), St('≥', N(100)), Ch('Text', C(T('steam')), C(T('water'))))))),
+  },
+  {
+    id: 'drone', ideas: ['compare', 'choose'], name: 'Gym drone', from: 'Sam', fn: 'follow', bounty: 300, needs: ['<', 'choose'],
+    prompt: 'Move one square closer to the goal. If you’re already there, stay put.',
+    blurb: 'It’s supposed to fetch the ball. It hovers near the ball. It has never fetched the ball.',
+    fixed: 'It fetches. It has also decided it likes you.',
+    note: 'The drone asks this twice for every move: once for across, once for down.',
     params: [['me', 'Int'], ['goal', 'Int']], ret: 'Int', tools: ['+', '−', ...CMP, 'choose'],
     tests: [[[3, 8], 4], [[8, 3], 7], [[7, 8], 8], [[5, 5], 5]],
     answer: (me, goal) => me + Math.sign(goal - me),
@@ -45,13 +68,33 @@ export const MACHINES = [
       C(V('me'), St('>', V('goal')), Ch('Int', C(V('me'), St('−', N(1))), V('me')))))),
   },
   {
-    id: 'bikes', ideas: ['types', 'state', 'logic'], name: 'Light Bikes', fn: 'crashed', bounty: 500, needs: ['<', 'or'],
-    prompt: 'A bike is at (x, y). Did it leave the screen or hit a trail?',
-    blurb: 'A game from 1985 on the library’s oldest computer. Somebody erased the crash rule, so nobody can lose.',
-    fixed: 'Light Bikes has its crash rule back. The computer is all yours.',
+    id: 'check', hw: 'Retake practice', ideas: ['mod', 'compare'], name: 'The checker', from: 'Ms. Ortiz', fn: 'right', bounty: 300, needs: ['mod', '='], nums: [12, 0],
+    prompt: 'A student wrote an answer. Is it right? Say true or false, and nothing else.',
+    params: [['eggs', 'Int'], ['size', 'Int'], ['answer', 'Int']], ret: 'Bool', tools: ['+', '−', '×', '÷', 'mod', ...CMP],
+    tests: [[[29, 12, 5], true], [[29, 12, 2], false], [[36, 12, 0], true], [[36, 12, 12], false]],
+    row: ([eggs, size, a]) => `${eggs} eggs, ${size} to a carton. They wrote ${a}`,
+    answer: (eggs, size, a) => eggs % size === a,
+    gen: (r) => { const n = r.int(5, 99), s = r.pick([6, 10, 12, 18]), a = n % s; return [n, s, r.pick([a, a, a + 1, Math.floor(n / s), a + s, s - a])]; },
+    solution: () => P(C(V('eggs'), St('mod', V('size')), St('=', V('answer')))),
+  },
+  {
+    id: 'charter', hw: 'Who could vote in 1790?', ideas: ['logic'], name: 'Town charter', from: 'Ana', fn: 'canVote', needs: ['≥', 'or', 'and'], nums: [21],
+    prompt: '“Any person who owns land or pays the tax may vote, so long as they are 21.”',
+    params: [['age', 'Int'], ['land', 'Bool'], ['tax', 'Bool']], ret: 'Bool', tools: [...CMP, 'and', 'or', 'not'],
+    tests: [[[30, true, false], true], [[30, false, true], true], [[30, false, false], false], [[10, true, false], false], [[21, false, true], true]],
+    row: ([age, land, tax]) => `Age ${age}, ${land && tax ? 'land and tax' : land ? 'owns land' : tax ? 'pays the tax' : 'no land, no tax'}`,
+    answer: (age, land, tax) => (land || tax) && age >= 21,
+    gen: (r) => [r.pick([r.int(8, 80), r.int(19, 23)]), r.pick([true, false]), r.pick([true, false])],
+    solution: () => P(C(V('land'), St('or', V('tax')), St('and', C(V('age'), St('≥', N(21)))))),
+  },
+  {
+    id: 'bikes', ideas: ['state', 'logic'], name: 'Light Bikes', from: 'Dex', fn: 'crashed', bounty: 500, needs: ['<', 'or'], nums: [0, 1],
+    prompt: 'A bike just moved to (x, y). Did it leave the screen, or hit a trail?',
+    blurb: 'A yellow note says REMOVAL, FRI 2:00. Behind it, two bikes are driving straight through each other.',
+    fixed: 'HIGH SCORE 4,210 H.G. 1987. For now.',
     params: [['x', 'Int'], ['y', 'Int'], ['size', 'Int'], ['cell', 'Int']], ret: 'Bool',
     tools: [...CMP, 'and', 'or', 'not', '+', '−'],
-    note: 'The screen is the whole state of the game. Squares go from 0 to size − 1. cell is the colour already on that square: 0 means empty.',
+    note: 'Squares go from 0 to size − 1. cell is the colour already on that square, and 0 means empty.',
     tests: [[[5, 5, 20, 0], false], [[5, 5, 20, 2], true], [[-1, 5, 20, 0], true], [[20, 5, 20, 0], true], [[5, 20, 20, 0], true]],
     answer: (x, y, size, cell) => cell !== 0 || x < 0 || y < 0 || x >= size || y >= size,
     gen: (r) => {
@@ -72,23 +115,23 @@ export const START_KEYS = ['+', '−'];
 export const LESSONS = {
   math: {
     keys: ['×', '÷', 'mod'], label: '×, ÷ and mod',
-    ask: 'mod is what’s left over after dividing. So what is 17 mod 5?',
-    options: ['2', '3', '12'], right: 0, why: '5 goes into 17 three times. That uses up 15, and 2 is left over.',
+    ask: 'No tablet for this one. 30 eggs, and the cartons hold 12. How many are left over?',
+    options: ['2', '18', '6'], right: 2, why: 'Two cartons use up 24. That leaves 6, and 6 won’t fill a carton.',
+  },
+  science: {
+    keys: CMP, label: 'the compare keys',
+    ask: 'A sample is frozen at 0 or colder. This one reads exactly 0. Which question says yes to it?',
+    options: ['temp < 0', 'temp ≤ 0', 'temp ≠ 0'], right: 1, why: '0 isn’t less than 0. The line under ≤ means “or the same”.',
   },
   english: {
     keys: ['choose'], label: 'choose',
-    ask: '“If it’s raining, then take a coat, else take a hat.” It isn’t raining. What do you take?',
-    options: ['A coat', 'A hat', 'Both'], right: 1, why: 'The “if” part is false, so you skip “then” and do what “else” says.',
-  },
-  science: {
-    keys: ['=', '≠', '<', '>', '≤', '≥'], label: 'the compare keys',
-    ask: 'The water is exactly 40 degrees. Which one is true?',
-    options: ['40 < 40', '40 ≥ 40', '40 ≠ 40'], right: 1, why: '≥ means bigger or the same, and 40 is the same as 40.',
+    ask: 'Under 13 pays $8. If not, 65 and over pays $9. If not, it’s $12. Your grandmother is 70. What does she pay?',
+    options: ['$8', '$9', '$12'], right: 1, why: 'She isn’t under 13, so you go to the else. In there, she is 65 or over, so it’s $9.',
   },
   history: {
     keys: ['and', 'or', 'not'], label: 'and, or and not',
-    ask: 'A town let you vote if you owned land or paid a tax. Ann owns no land but paid the tax. Can she vote?',
-    options: ['Yes', 'No'], right: 0, why: 'With “or”, one true side is enough.',
+    ask: 'Ruth is 10 and owns a farm. You need land or the tax, and then you also need to be 21. Can she vote?',
+    options: ['Yes', 'No'], right: 1, why: 'The farm gets her past the first part. Being 10 stops her at the second.',
   },
 };
 /** The class that teaches a key, or undefined for the ones you start with. */
